@@ -21,13 +21,10 @@
   <nav class="nav">
     <div class="nav-inner">
       <a href="#top" class="nav-name">Omar Alterkait</a>
-      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">
-        <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
-      </button>
       <div class="nav-links">
         <a href="#about">About</a>
-        <a href="#research">Research</a>
         <a href="#news">News</a>
+        <a href="#research">Research</a>
         <a href="#publications">Publications</a>
         <a href="#software">Software</a>
         <a href="#talks">Talks</a>
@@ -37,29 +34,31 @@
     </div>
   </nav>
 
-  <header class="hero" id="top">
-    <div class="hero-inner">
-      <img class="headshot" src="assets/img/omar.jpg" alt="Portrait of Omar Alterkait"
-           onerror="this.style.display='none'">
-      <div class="hero-text">
-        <h1>Omar Alterkait</h1>
-        <p class="hero-role">PhD Candidate in Physics, Tufts University</p>
-        <p class="hero-role-sub">IAIFI Junior Investigator, Visiting Researcher at SLAC and LBNL</p>
-        <div class="icon-row">
-          <a href="#" class="js-email" title="Email" aria-label="Email">
-            <svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm8 7L4 6v12h16V6l-8 5zm0-2.4L19.2 6H4.8L12 8.6z"/></svg>
-          </a>
-          <a href="https://github.com/OmarAlterkait" title="GitHub" aria-label="GitHub" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.27-.01-1.18-.02-2.14-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.72-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.7 5.41-5.27 5.69.41.35.78 1.05.78 2.12 0 1.53-.01 2.76-.01 3.14 0 .31.21.68.8.56A11.52 11.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
-          </a>
-          <a href="https://scholar.google.com/citations?user=oGmzwYQAAAAJ&amp;hl=en" title="Google Scholar" aria-label="Google Scholar" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24"><path d="M12 2 1 8.5l4.72 2.79A6.98 6.98 0 0 1 12 8c2.42 0 4.55 1.23 5.8 3.1l.48-.28V14h1.44V9.85L23 8.5 12 2zm0 7.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
-          </a>
-          <a href="https://www.linkedin.com/in/omaralterkait/" title="LinkedIn" aria-label="LinkedIn" target="_blank" rel="noopener">
-            <svg viewBox="0 0 24 24"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.24 8.31h4.52V23H.24V8.31zM8.34 8.31h4.33v2h.06c.6-1.14 2.08-2.34 4.28-2.34 4.58 0 5.42 3.01 5.42 6.92V23h-4.5v-7.1c0-1.7-.03-3.88-2.37-3.88-2.37 0-2.73 1.85-2.73 3.76V23h-4.5V8.31z"/></svg>
-          </a>
-        </div>
+  <header class="hero shade" id="top">
+    <img class="headshot" src="assets/img/omar.jpg" alt="Portrait of Omar Alterkait"
+         onerror="this.style.display='none'">
+    <div class="hero-text">
+      <h1>Omar Alterkait</h1>
+      <p class="hero-role">PhD Candidate in Physics, Tufts University</p>
+      <p class="hero-role-sub">IAIFI Junior Investigator, Visiting Researcher at SLAC and LBNL</p>
+      <div id="about" class="about">
+        <p class="lede">
+          I work on machine learning and scientific computing for particle physics. Much of my work is about
+        bringing the field&rsquo;s computational tools up to date. This includes fast, differentiable simulation,
+        foundation models for detector data, and neural networks that respect physical symmetries.
+        </p>
+        <p>
+          My PhD advisor is Taritree Wongjirad. I was previously a DOE SCGSR Fellow at SLAC and an
+          SCGSR-IRCA Fellow at CERN.
+        </p>
       </div>
+      <p class="link-row">
+        <a href="assets/Omar_Alterkait_CV.pdf?v=__BUILD__" target="_blank" rel="noopener">CV</a>
+        <a href="#" class="js-email">Email</a>
+        <a href="https://scholar.google.com/citations?user=oGmzwYQAAAAJ&amp;hl=en" target="_blank" rel="noopener">Scholar</a>
+        <a href="https://github.com/OmarAlterkait" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/omaralterkait/" target="_blank" rel="noopener">LinkedIn</a>
+      </p>
     </div>
   </header>
 
@@ -70,27 +69,36 @@
       <span class="bg-hint">Click or tap the open space to simulate a neutrino interaction</span>
     </div>
 
-    <section id="about" class="section">
-      <h2>About</h2>
-      <p>
-        I work on machine learning and scientific computing for particle physics. Much of my work is about
-        bringing the field&rsquo;s computational tools up to date. This includes fast, differentiable simulation,
-        foundation models for detector data, and neural networks that respect physical symmetries.
-      </p>
-      <p>
-        I am a PhD candidate at Tufts University advised by Taritree Wongjirad, and an IAIFI Junior Investigator at MIT.
-        I was previously a DOE SCGSR Fellow at SLAC and an SCGSR-IRCA Fellow at CERN.
-        I am currently a visiting researcher at SLAC and LBNL.
-      </p>
+    <section id="news" class="section shade">
+      <h2>News</h2>
+      <div class="section-body">
+        <ul class="news-list">
+          <li><span class="news-date">Jan 2027</span> <span class="news-text">Visiting researcher at SLAC and Lawrence Berkeley National Laboratory.</span></li>
+          <li><span class="news-date">Dec 2026</span> <span class="news-text"><em>End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</em> accepted in <a href="https://doi.org/10.1103/q41w-5252" target="_blank" rel="noopener">Physical Review X</a>.</span></li>
+          <li><span class="news-date">Sep 2026</span> <span class="news-text">New preprint: <em>Panda Diplomacy: Sensor-level Representation Learning across High-Energy and Nuclear Physics</em> (<a href="https://arxiv.org/abs/2609.00611" target="_blank" rel="noopener">arXiv:2609.00611</a>).</span></li>
+        </ul>
+        <details class="more">
+          <summary>Earlier news</summary>
+          <ul class="news-list">
+            <li><span class="news-date">Jul 2026</span> <span class="news-text">Selected for <a href="https://www.anthropic.com/news/ai-for-science-program" target="_blank" rel="noopener">Anthropic's AI for Science Program</a>, to develop <em>A Differentiable Simulation Stack for Particle Physics</em>.</span></li>
+            <li><span class="news-date">Jul 2026</span> <span class="news-text">Started the SCGSR-IRCA Fellowship at CERN.</span></li>
+            <li><span class="news-date">Feb 2026</span> <span class="news-text">New preprint: <em>End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</em> (arXiv:2602.24129).</span></li>
+            <li><span class="news-date">Jan 2026</span> <span class="news-text">Started the DOE SCGSR Fellowship at SLAC, working with Kazuhiro Terao.</span></li>
+            <li><span class="news-date">Dec 2025</span> <span class="news-text">Two workshop papers at NeurIPS 2025: <em>10 Million Particle Events</em> (AI for Science, <strong>Spotlight Poster</strong>) and <em>Differentiable Ray-Tracing for Optical Particle Detector Simulation</em> (Machine Learning and the Physical Sciences).</span></li>
+            <li><span class="news-date">Aug 2024</span> <span class="news-text">Started the Ozaki Program Fellowship at Kavli IPMU, University of Tokyo (through December 2024).</span></li>
+            <li><span class="news-date">Sep 2023</span> <span class="news-text">Awarded a Kuwait University graduate scholarship.</span></li>
+            <li><span class="news-date">Feb 2023</span> <span class="news-text">Received an MS in Physics from Tufts University.</span></li>
+            <li><span class="news-date">Aug 2021</span> <span class="news-text">Started my PhD at Tufts University and joined IAIFI at MIT as a Junior Investigator, after graduating from the University of Colorado, Boulder (BA in Physics, Magna Cum Laude; BS in Applied Mathematics).</span></li>
+            <li><span class="news-date">Jan 2021</span> <span class="news-text">IRIS-HEP Fellow (through June 2021).</span></li>
+          </ul>
+        </details>
+      </div>
     </section>
 
-    <div class="bg-window" aria-hidden="true"></div>
-
-    <section id="research" class="section">
+    <section id="research" class="section shade">
       <h2>Research</h2>
-      <div class="cards">
-
-        <article class="card">
+      <div class="section-body">
+        <article class="research-item">
           <h3>Differentiable simulation</h3>
           <p>
             Simulations connect scientific theories to measurements. Many of the codes in wide use today were
@@ -105,7 +113,7 @@
           </p>
         </article>
 
-        <article class="card">
+        <article class="research-item">
           <h3>Foundation models for science</h3>
           <p>
             Foundation models are large networks pretrained on broad data and later adapted to many tasks. They are
@@ -122,7 +130,7 @@
           </p>
         </article>
 
-        <article class="card">
+        <article class="research-item">
           <h3>Symmetry-aware networks</h3>
           <p>
             Many physical systems have symmetries: their behaviour does not change under transformations such as a
@@ -136,67 +144,45 @@
             include 3D shape understanding, cosmology and particle physics.
           </p>
         </article>
-
       </div>
     </section>
 
-    <section id="news" class="section">
-      <h2>News</h2>
-      <ul class="news-list">
-        <li><span class="news-date">Jan 2027</span> <span class="news-text">Visiting researcher at SLAC and Lawrence Berkeley National Laboratory.</span></li>
-        <li><span class="news-date">Dec 2026</span> <span class="news-text"><em>End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</em> accepted in <a href="https://doi.org/10.1103/q41w-5252" target="_blank" rel="noopener">Physical Review X</a>.</span></li>
-        <li><span class="news-date">Sep 2026</span> <span class="news-text">New preprint: <em>Panda Diplomacy: Sensor-level Representation Learning across High-Energy and Nuclear Physics</em> (<a href="https://arxiv.org/abs/2609.00611" target="_blank" rel="noopener">arXiv:2609.00611</a>).</span></li>
-        <li><span class="news-date">Jul 2026</span> <span class="news-text">Selected for <a href="https://www.anthropic.com/news/ai-for-science-program" target="_blank" rel="noopener">Anthropic's AI for Science Program</a>, to develop <em>A Differentiable Simulation Stack for Particle Physics</em>.</span></li>
-        <li><span class="news-date">Jul 2026</span> <span class="news-text">Started the SCGSR-IRCA Fellowship at CERN.</span></li>
-        <li><span class="news-date">Feb 2026</span> <span class="news-text">New preprint: <em>End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</em> (arXiv:2602.24129).</span></li>
-      </ul>
-      <details class="news-more">
-        <summary>Earlier news</summary>
-        <ul class="news-list">
-          <li><span class="news-date">Jan 2026</span> <span class="news-text">Started the DOE SCGSR Fellowship at SLAC, working with Kazuhiro Terao.</span></li>
-          <li><span class="news-date">Dec 2025</span> <span class="news-text">Two workshop papers at NeurIPS 2025: <em>10 Million Particle Events</em> (AI for Science, <strong>Spotlight Poster</strong>) and <em>Differentiable Ray-Tracing for Optical Particle Detector Simulation</em> (Machine Learning and the Physical Sciences).</span></li>
-          <li><span class="news-date">Aug 2024</span> <span class="news-text">Started the Ozaki Program Fellowship at Kavli IPMU, University of Tokyo (through December 2024).</span></li>
-          <li><span class="news-date">Sep 2023</span> <span class="news-text">Awarded a Kuwait University graduate scholarship.</span></li>
-          <li><span class="news-date">Feb 2023</span> <span class="news-text">Received an MS in Physics from Tufts University.</span></li>
-          <li><span class="news-date">Aug 2021</span> <span class="news-text">Started my PhD at Tufts University and joined IAIFI at MIT as a Junior Investigator, after graduating from the University of Colorado, Boulder (BA in Physics, Magna Cum Laude; BS in Applied Mathematics).</span></li>
-          <li><span class="news-date">Jan 2021</span> <span class="news-text">IRIS-HEP Fellow (through June 2021).</span></li>
-        </ul>
-      </details>
-    </section>
+    <div class="bg-window" aria-hidden="true"></div>
 
-    <section id="publications" class="section">
+    <section id="publications" class="section shade">
       <h2>Publications</h2>
+      <div class="section-body">
       <ul class="pub-list">
         <li>
-          <span class="pub-title">End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</span><br>
-          <span class="pub-authors"><strong>Omar Alterkait</strong>, C&eacute;sar Jes&uacute;s-Valls, Ryo Matsumoto, Patrick de Perio, Kazuhiro Terao</span><br>
+          <span class="pub-title">End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</span>
+          <span class="pub-authors"><strong>Omar Alterkait</strong>, C&eacute;sar Jes&uacute;s-Valls, Ryo Matsumoto, Patrick de Perio, Kazuhiro Terao</span>
           <span class="pub-venue">Physical Review X (accepted), 2026</span>
           <a class="pub-link" href="https://doi.org/10.1103/q41w-5252" target="_blank" rel="noopener">PRX</a>
           <a class="pub-link" href="https://arxiv.org/abs/2602.24129" target="_blank" rel="noopener">arXiv</a>
         </li>
         <li>
-          <span class="pub-title">Panda Diplomacy: Sensor-level Representation Learning across High-Energy and Nuclear Physics</span><br>
-          <span class="pub-authors">Samuel Young, C&eacute;sar Jes&uacute;s-Valls, <strong>Omar Alterkait</strong>, Gregor Krzmanc, Kazuhiro Terao</span><br>
+          <span class="pub-title">Panda Diplomacy: Sensor-level Representation Learning across High-Energy and Nuclear Physics</span>
+          <span class="pub-authors">Samuel Young, C&eacute;sar Jes&uacute;s-Valls, <strong>Omar Alterkait</strong>, Gregor Krzmanc, Kazuhiro Terao</span>
           <span class="pub-venue">arXiv:2609.00611 [hep-ex], 2026</span>
           <a class="pub-link" href="https://arxiv.org/abs/2609.00611" target="_blank" rel="noopener">arXiv</a>
           <a class="pub-link" href="https://youngsm.com/panda-v2" target="_blank" rel="noopener">Project</a>
         </li>
         <li>
-          <span class="pub-title">Differentiable Simulation for Calibration and Reconstruction of Optical Particle Detectors</span><br>
-          <span class="pub-authors"><strong>Omar Alterkait</strong>, C&eacute;sar Jes&uacute;s-Valls</span><br>
+          <span class="pub-title">Differentiable Simulation for Calibration and Reconstruction of Optical Particle Detectors</span>
+          <span class="pub-authors"><strong>Omar Alterkait</strong>, C&eacute;sar Jes&uacute;s-Valls</span>
           <span class="pub-venue">2026 Stanford Conference on Physics and AI (PAI26), Poster</span>
           <a class="pub-link" href="https://openreview.net/forum?id=HA2HL7zEHw" target="_blank" rel="noopener">OpenReview</a>
           <a class="pub-link" href="https://openreview.net/attachment?id=HA2HL7zEHw&amp;name=pdf" target="_blank" rel="noopener">PDF</a>
         </li>
         <li>
-          <span class="pub-title">10 Million Particle Events: Enabling Foundation Models for Sparse 3D Inverse Problems</span><br>
-          <span class="pub-authors"><strong>Omar Alterkait</strong>, Samuel Young, Ka Tsang, Junjie Xia, Carolyn Smith, Taritree Wongjirad, Kazuhiro Terao</span><br>
+          <span class="pub-title">10 Million Particle Events: Enabling Foundation Models for Sparse 3D Inverse Problems</span>
+          <span class="pub-authors"><strong>Omar Alterkait</strong>, Samuel Young, Ka Tsang, Junjie Xia, Carolyn Smith, Taritree Wongjirad, Kazuhiro Terao</span>
           <span class="pub-venue">NeurIPS 2025 Workshop on AI for Science, <strong>Spotlight</strong></span>
           <a class="pub-link" href="https://neurips.cc/virtual/2025/125931" target="_blank" rel="noopener">NeurIPS</a>
         </li>
         <li>
-          <span class="pub-title">Differentiable Ray-Tracing for Optical Particle Detector Simulation</span><br>
-          <span class="pub-authors"><strong>Omar Alterkait</strong>, C&eacute;sar Jes&uacute;s-Valls</span><br>
+          <span class="pub-title">Differentiable Ray-Tracing for Optical Particle Detector Simulation</span>
+          <span class="pub-authors"><strong>Omar Alterkait</strong>, C&eacute;sar Jes&uacute;s-Valls</span>
           <span class="pub-venue">NeurIPS 2025 Workshop on Machine Learning and the Physical Sciences, Poster</span>
           <a class="pub-link" href="https://openreview.net/forum?id=eIAT6sLkUM" target="_blank" rel="noopener">OpenReview</a>
           <a class="pub-link" href="https://ml4physicalsciences.github.io/2025/files/NeurIPS_ML4PS_2025_330.pdf" target="_blank" rel="noopener">PDF</a>
@@ -204,60 +190,70 @@
       </ul>
       <p class="section-note">These are highlighted works. For the complete and up-to-date list, see my
         <a href="https://scholar.google.com/citations?user=oGmzwYQAAAAJ&amp;hl=en" target="_blank" rel="noopener">Google Scholar profile</a>.</p>
+      </div>
     </section>
 
-    <section id="software" class="section">
+    <section id="software" class="section shade">
       <h2>Software</h2>
-      <ul class="pub-list">
+      <div class="section-body">
+      <ul class="sw-list">
         <li>
-          <span class="pub-title">tallymap</span><br>
-          <span class="pub-authors">A JAX primitive for loops whose length varies per item and whose results are sums, such as particle transport. Includes a CUDA kernel for GPUs.</span>
-          <a class="pub-link" href="https://github.com/OmarAlterkait/tallymap" target="_blank" rel="noopener">GitHub</a>
+          <span class="sw-name">tallymap</span>
+          <p class="sw-desc">A JAX primitive for loops whose length varies per item and whose results are sums, such as particle transport. Includes a CUDA kernel for GPUs.</p>
+          <a class="sw-link" href="https://github.com/OmarAlterkait/tallymap" target="_blank" rel="noopener">GitHub</a>
         </li>
         <li>
-          <span class="pub-title">lumen</span><br>
-          <span class="pub-authors">Differentiable optical-photon tracing in JAX, with detector packages for water Cherenkov detectors (<a href="https://github.com/OmarAlterkait/lumen-wc" target="_blank" rel="noopener">lumen-wc</a>) and liquid argon TPCs (<a href="https://github.com/OmarAlterkait/lumen-tpc" target="_blank" rel="noopener">lumen-tpc</a>).</span>
-          <a class="pub-link" href="https://github.com/OmarAlterkait/lumen" target="_blank" rel="noopener">GitHub</a>
+          <span class="sw-name">lumen</span>
+          <p class="sw-desc">Differentiable optical-photon tracing in JAX, with detector packages for water Cherenkov detectors (<a href="https://github.com/OmarAlterkait/lumen-wc" target="_blank" rel="noopener">lumen-wc</a>) and liquid argon TPCs (<a href="https://github.com/OmarAlterkait/lumen-tpc" target="_blank" rel="noopener">lumen-tpc</a>).</p>
+          <a class="sw-link" href="https://github.com/OmarAlterkait/lumen" target="_blank" rel="noopener">GitHub</a>
         </li>
         <li>
-          <span class="pub-title">LUCiD</span><br>
-          <span class="pub-authors">Differentiable simulation of optical particle detectors, used for calibration and reconstruction in the Physical Review X paper.</span>
-          <a class="pub-link" href="https://github.com/CIDeR-ML/LUCiD" target="_blank" rel="noopener">GitHub</a>
+          <span class="sw-name">LUCiD</span>
+          <p class="sw-desc">Differentiable simulation of optical particle detectors, used for calibration and reconstruction in the Physical Review X paper.</p>
+          <a class="sw-link" href="https://github.com/CIDeR-ML/LUCiD" target="_blank" rel="noopener">GitHub</a>
         </li>
         <li>
-          <span class="pub-title">JAXTPC</span><br>
-          <span class="pub-authors">GPU-accelerated, differentiable simulation of liquid argon TPCs.</span>
-          <a class="pub-link" href="https://github.com/OmarAlterkait/JAXTPC" target="_blank" rel="noopener">GitHub</a>
+          <span class="sw-name">JAXTPC</span>
+          <p class="sw-desc">GPU-accelerated, differentiable simulation of liquid argon TPCs.</p>
+          <a class="sw-link" href="https://github.com/OmarAlterkait/JAXTPC" target="_blank" rel="noopener">GitHub</a>
         </li>
         <li>
-          <span class="pub-title">helix</span><br>
-          <span class="pub-authors">A foundation model for liquid argon TPC wire data, pretrained with masked modelling.</span>
-          <a class="pub-link" href="https://github.com/OmarAlterkait/helix" target="_blank" rel="noopener">GitHub</a>
+          <span class="sw-name">helix</span>
+          <p class="sw-desc">A foundation model for liquid argon TPC wire data, pretrained with masked modelling.</p>
+          <a class="sw-link" href="https://github.com/OmarAlterkait/helix" target="_blank" rel="noopener">GitHub</a>
         </li>
       </ul>
+      </div>
     </section>
 
-    <section id="talks" class="section">
+    <section id="talks" class="section shade">
       <h2>Talks &amp; Presentations</h2>
-      <ul class="talk-list">
-        <li><span class="news-date">Oct 2026</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">University of Chinese Academy of Sciences <span class="loc">&middot; Beijing, China</span></span></li>
-        <li><span class="news-date">Jun 2026</span> <span class="tag tag-talk">Talk</span> <span class="tag tag-poster">Poster</span> <span class="news-text">NPML 2026 <span class="loc">&middot; UC Irvine, CA</span> <span class="award">Best Poster</span></span></li>
-        <li><span class="news-date">Jun 2026</span> <span class="tag tag-poster">Poster</span> <span class="news-text">NEUTRINO 2026 <span class="loc">&middot; UC Irvine, CA</span></span></li>
-        <li><span class="news-date">Jun 2026</span> <span class="tag tag-poster">Poster</span> <span class="news-text">Stanford Conference on Physics and AI (PAI26) <span class="loc">&middot; Stanford, CA</span></span></li>
-        <li><span class="news-date">Nov 2025</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">Nagoya University <span class="loc">&middot; Nagoya, Japan</span></span></li>
-        <li><span class="news-date">Nov 2025</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">Kyoto University <span class="loc">&middot; Kyoto, Japan</span></span></li>
-        <li><span class="news-date">Oct 2025</span> <span class="tag tag-talk">Talk</span> <span class="tag tag-poster">Poster</span> <span class="news-text">NPML 2025 <span class="loc">&middot; University of Tokyo, Japan</span> <span class="award">Best Poster</span></span></li>
-        <li><span class="news-date">Oct 2025</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">Tohoku University <span class="loc">&middot; Sendai, Japan</span></span></li>
-        <li><span class="news-date">Oct 2025</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">Colorado State University <span class="loc">&middot; Fort Collins, CO</span></span></li>
-        <li><span class="news-date">Aug 2025</span> <span class="tag tag-poster">Poster</span> <span class="news-text">IAIFI Summer Workshop <span class="loc">&middot; Cambridge, MA</span></span></li>
-        <li><span class="news-date">Jun 2025</span> <span class="tag tag-talk">Talk</span> <span class="tag tag-poster">Poster</span> <span class="news-text">Fifth MODE Workshop on Differentiable Programming <span class="loc">&middot; Crete, Greece</span> <span class="award">Best Poster</span></span></li>
-        <li><span class="news-date">Mar 2025</span> <span class="tag tag-talk">Talk</span> <span class="news-text">APS Global Physics Summit <span class="loc">&middot; Anaheim, CA</span></span></li>
-        <li><span class="news-date">Dec 2024</span> <span class="tag tag-poster">Poster</span> <span class="news-text">Future of Artificial Intelligence for Science in Japan <span class="loc">&middot; Nagoya, Japan</span> <span class="award">Best Poster</span></span></li>
-        <li><span class="news-date">Jun 2024</span> <span class="tag tag-talk">Talk</span> <span class="news-text">NPML 2024 <span class="loc">&middot; ETH Zurich, Switzerland</span></span></li>
-        <li><span class="news-date">Mar 2024</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">Center for Data-Driven Discovery, Kavli IPMU <span class="loc">&middot; Kashiwa, Japan</span></span></li>
-        <li><span class="news-date">Aug 2023</span> <span class="tag tag-talk">Talk</span> <span class="news-text">NPML 2023 <span class="loc">&middot; Tufts University, MA</span></span></li>
-        <li><span class="news-date">Aug 2023</span> <span class="tag tag-poster">Poster</span> <span class="news-text">International Neutrino Summer School <span class="loc">&middot; Fermilab, IL</span></span></li>
-      </ul>
+      <div class="section-body">
+        <ul class="talk-list">
+          <li><span class="t-date">Oct 2026</span><span class="t-type"><span class="tag">Seminar</span></span><span class="t-what"><span class="t-venue">University of Chinese Academy of Sciences</span> <span class="t-place">Beijing, China</span></span></li>
+          <li><span class="t-date">Jun 2026</span><span class="t-type"><span class="tag">Talk</span> <span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">NPML 2026</span> <span class="t-place">UC Irvine, CA</span> <span class="t-award award">Best Poster</span></span></li>
+          <li><span class="t-date">Jun 2026</span><span class="t-type"><span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">NEUTRINO 2026</span> <span class="t-place">UC Irvine, CA</span></span></li>
+          <li><span class="t-date">Jun 2026</span><span class="t-type"><span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">Stanford Conference on Physics and AI (PAI26)</span> <span class="t-place">Stanford, CA</span></span></li>
+          <li><span class="t-date">Nov 2025</span><span class="t-type"><span class="tag">Seminar</span></span><span class="t-what"><span class="t-venue">Nagoya University</span> <span class="t-place">Nagoya, Japan</span></span></li>
+          <li><span class="t-date">Nov 2025</span><span class="t-type"><span class="tag">Seminar</span></span><span class="t-what"><span class="t-venue">Kyoto University</span> <span class="t-place">Kyoto, Japan</span></span></li>
+          <li><span class="t-date">Oct 2025</span><span class="t-type"><span class="tag">Talk</span> <span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">NPML 2025</span> <span class="t-place">University of Tokyo, Japan</span> <span class="t-award award">Best Poster</span></span></li>
+          <li><span class="t-date">Oct 2025</span><span class="t-type"><span class="tag">Seminar</span></span><span class="t-what"><span class="t-venue">Tohoku University</span> <span class="t-place">Sendai, Japan</span></span></li>
+          <li><span class="t-date">Oct 2025</span><span class="t-type"><span class="tag">Seminar</span></span><span class="t-what"><span class="t-venue">Colorado State University</span> <span class="t-place">Fort Collins, CO</span></span></li>
+          <li><span class="t-date">Aug 2025</span><span class="t-type"><span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">IAIFI Summer Workshop</span> <span class="t-place">Cambridge, MA</span></span></li>
+          <li><span class="t-date">Jun 2025</span><span class="t-type"><span class="tag">Talk</span> <span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">Fifth MODE Workshop on Differentiable Programming</span> <span class="t-place">Crete, Greece</span> <span class="t-award award">Best Poster</span></span></li>
+          <li><span class="t-date">Mar 2025</span><span class="t-type"><span class="tag">Talk</span></span><span class="t-what"><span class="t-venue">APS Global Physics Summit</span> <span class="t-place">Anaheim, CA</span></span></li>
+        </ul>
+        <details class="more">
+          <summary>Earlier talks</summary>
+          <ul class="talk-list">
+            <li><span class="t-date">Dec 2024</span><span class="t-type"><span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">Future of Artificial Intelligence for Science in Japan</span> <span class="t-place">Nagoya, Japan</span> <span class="t-award award">Best Poster</span></span></li>
+            <li><span class="t-date">Jun 2024</span><span class="t-type"><span class="tag">Talk</span></span><span class="t-what"><span class="t-venue">NPML 2024</span> <span class="t-place">ETH Zurich, Switzerland</span></span></li>
+            <li><span class="t-date">Mar 2024</span><span class="t-type"><span class="tag">Seminar</span></span><span class="t-what"><span class="t-venue">Center for Data-Driven Discovery, Kavli IPMU</span> <span class="t-place">Kashiwa, Japan</span></span></li>
+            <li><span class="t-date">Aug 2023</span><span class="t-type"><span class="tag">Talk</span></span><span class="t-what"><span class="t-venue">NPML 2023</span> <span class="t-place">Tufts University, MA</span></span></li>
+            <li><span class="t-date">Aug 2023</span><span class="t-type"><span class="tag">Poster</span></span><span class="t-what"><span class="t-venue">International Neutrino Summer School</span> <span class="t-place">Fermilab, IL</span></span></li>
+          </ul>
+        </details>
+      </div>
     </section>
 
     <!-- Approach space before the sensor plane: clicks here form close to

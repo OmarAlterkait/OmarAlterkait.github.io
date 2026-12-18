@@ -586,12 +586,16 @@
       if (reduceMotion) return;    // static dust + plane only
 
       document.addEventListener('click', function (e) {
-        if (e.target.closest('a, button, input, select, textarea, nav')) return;
-        var shown = spawn(e.clientX, e.clientY);
-        // Dismiss the intro hint only once a click produced a burst the
-        // visitor can actually see: spawned, and not forming behind one of
-        // the near-opaque content panels.
-        if (shown && !e.target.closest('.section, .hero-inner')) {
+        if (e.target.closest('a, button, input, select, textarea, summary, nav')) return;
+        // Text blocks sit on dark shades: a burst there would form unseen.
+        // Shades are pointer-events: none, so a click on a block's feathered
+        // side margin (desktop) targets the page behind it and still spawns.
+        if (e.target.closest('.shade, .footer')) return;
+        // A drag that selected text ends in a click; leave the selection be.
+        var sel = window.getSelection && window.getSelection();
+        if (sel && !sel.isCollapsed && String(sel).trim()) return;
+        // The hint is dismissed once a click produced a visible burst.
+        if (spawn(e.clientX, e.clientY)) {
           document.documentElement.classList.add('bg-used');
         }
       });
