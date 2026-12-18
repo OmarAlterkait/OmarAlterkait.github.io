@@ -14,7 +14,7 @@ Kernel buffers (sj_host_run(1, ptrs, 8, N, 0, 1)):
   p1  key   uint32[2]      event key (broadcast); photon key = fold_in(key, idx)
   p2  th    float32[NTH]   event parameters (broadcast), layout below
   p3  P     Sum(NSHOW*MAXV, 5)  path vertices (x, y, z, t, kind) of photons idx < NSHOW, each slot written once
-  p4  Q     Sum(NPMT, 2)   per PMT: [photo-electrons, sum of arrival times]
+  p4  Q     Sum(NPMT, 2)   per PMT: [charge = sum of cos(incidence) over hits, charge-weighted sum of arrival times]
   p5  u64 work counter, p6 i32[32] stats, p7 bool[N] truncated
   (outputs come in sorted-name order: a dict pytree flattens by key)
   kind: 1 emitted, 2 scattered, 3 hit a PMT, 4 left through the front glass, 5 absorbed / step cap,
@@ -32,7 +32,7 @@ import tallymap as tm
 # ---- static layout (baked into the kernel) -------------------------------------------------------------------
 W, H = 104, 120          # PMT patch: columns x rows of a row-offset hex lattice (row spacing sqrt(3)/2 pitch)
 NPMT = W * H
-NSHOW = 256              # photons whose paths are recorded for display
+NSHOW = 1024             # photons whose paths are recorded for display (cosmic chunks show ~all; clicks ~220)
 MAXV = 8                 # path vertices per displayed photon
 NSEG = 3
 HROW = float(np.sqrt(3.0) / 2.0)
@@ -134,7 +134,9 @@ def photon(t, idx, key, th):
         t2 = tt + s * n
         pm, inpatch, indisc = _pmt_index(p2[0], p2[1])
         q = hit_w & inpatch & indisc
-        val = jnp.where(q, jnp.stack([jnp.float32(1.0), t2]), 0.0)
+        # PMT response ~ projected photocathode area: weight by cos(incidence) = |d_z| (grazing light counts little)
+        cinc = jnp.abs(d[2])
+        val = jnp.where(q, jnp.stack([cinc, cinc * t2]), 0.0)
         t = t.add("Q", (jnp.full((2,), jnp.where(q, pm, 0)), jnp.arange(2)), val)
         last = k + 2 >= MAXV                         # slot k+1 is the final one
         kind = jnp.where(hit_w, jnp.where(q, 3.0, 6.0), jnp.where(hit_f, 4.0, jnp.where(absb | last, 5.0, 2.0)))

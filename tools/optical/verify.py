@@ -50,10 +50,12 @@ def compare(name, a, b, dt):
     dq = np.abs(Qa[:, 0] - Qb[:, 0]); dts = np.abs(Qa[:, 1] - Qb[:, 1])
     rows = Pa[:, 4] > 0
     print(f"  {name}: wasm {dt * 1e3:.1f} ms; p.e. native {Qa[:, 0].sum():.0f} wasm {Qb[:, 0].sum():.0f}; "
-          f"PMTs hit {int((Qa[:, 0] > 0).sum())}, PMTs with different charge {int((dq > 0).sum())}; "
+          f"PMTs hit {int((Qa[:, 0] > 0).sum())}, hit sets equal {bool(((Qa[:, 0] > 0) == (Qb[:, 0] > 0)).all())}, "
+          f"PMTs with charge differing {int((dq > 0).sum())} (max |dq| {dq.max():.1e}); "
           f"max |d sum t| {dts.max():.2e}; path rows {int(rows.sum())}, max |dP| {np.abs(Pa - Pb).max():.2e}, "
           f"kinds equal {bool((Pa[:, 4] == Pb[:, 4]).all())}")
-    return dq.max() == 0
+    # charge is a float sum of cos(incidence): allow float32 rounding (summation order, libm ulps)
+    return bool(((Qa[:, 0] > 0) == (Qb[:, 0] > 0)).all()) and dq.max() < 1e-4 * max(1.0, Qa[:, 0].max())
 
 
 if __name__ == "__main__":
@@ -74,5 +76,20 @@ if __name__ == "__main__":
     th3 = th.copy(); th3[ph.I["cum0"]] = 0.0; th3[ph.I["cum1"]] = 0.55
     Q3, P3, dt3, _ = call(30000, [9, 99], th3)
     ok &= compare("pi0 two showers", native(30000, [9, 99], th3), (Q3, P3), dt3)
+    # cosmic chunk: muon parallel to the wall (2 deg into it) at height 6 pitch, plus two catastrophic showers
+    th4 = th.copy(); I = ph.I
+    d = np.array([np.sin(np.deg2rad(5)), np.cos(np.deg2rad(2)), -np.sin(np.deg2rad(2))], np.float32); d /= np.linalg.norm(d)
+    for k, (sy, L, fend, sigj, cum, t0) in enumerate([(15.0, 11.0, 0.0, 0.0, 0.40, 100.0),
+                                                       (19.0, 2.5, 0.0, np.deg2rad(15), 0.75, 104.0),
+                                                       (24.0, 2.5, 0.0, np.deg2rad(15), 1.0, 109.0)]):
+        th4[I[f"sx{k}"]], th4[I[f"sy{k}"]], th4[I[f"sz{k}"]] = ph.W / 2, sy, 6.0
+        th4[I[f"dx{k}"]], th4[I[f"dy{k}"]], th4[I[f"dz{k}"]] = d
+        th4[I[f"L{k}"]], th4[I[f"fend{k}"]], th4[I[f"sigj{k}"]], th4[I[f"cum{k}"]], th4[I[f"t0{k}"]] = L, fend, sigj, cum, t0
+    Q4, P4, dt4, _ = call(50000, [31, 337], th4)
+    ok &= compare("cosmic chunk (muon || wall + 2 showers)", native(50000, [31, 337], th4), (Q4, P4), dt4)
+    # last chunk of a stopping muon: beta ramps to threshold over the last 60 % of the segment
+    th5 = th4.copy(); th5[I["cum0"]] = 1.0; th5[I["cum1"]] = 1.0; th5[I["fend0"]] = 0.6
+    Q5, P5, dt5, _ = call(30000, [5, 55], th5)
+    ok &= compare("stopping-muon chunk", native(30000, [5, 55], th5), (Q5, P5), dt5)
     print("ALL MATCH" if ok else "MISMATCH")
     sys.exit(0 if ok else 1)

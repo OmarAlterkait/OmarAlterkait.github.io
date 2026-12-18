@@ -37,14 +37,18 @@ window.__bgOptical = function (core) {
   // ---- Physics / scale tunables --------------------------------------------
   var D_PITCH = 24;          // slab depth (front glass to back wall), pitches
   var ZV_MIN = 5, ZV_MAX = 20;
-  var SEC = 0.055;           // s of animation per kernel time unit (pitch / c)
+  // One clock for every optical event (clicks, cosmics, Michel): light in vacuum moves C_PX CSS px/s on screen.
+  // Kernel time is in pitch / c, so one kernel unit lasts SEC_U() = pitch_px / C_PX seconds; photons in water
+  // move at C_PX / n and the muon (beta ~ 1) at C_PX.
+  var C_PX = 300;
+  function SEC_U() { return pitchPx() / C_PX; }
+  var T_SPAN = 22;           // time -> colour: hit time minus the event's reference, over T_SPAN kernel units
   var N_INDEX = 1.33, TAN_C = Math.sqrt(N_INDEX * N_INDEX - 1);   // tan(theta_c) = 0.877
   var LAM_S = 140, LAM_A = 90;   // scattering / absorption lengths, pitches
   var PH_PER_W = 3500;       // photons per unit of segment yield weight
-  var PMT_FADE = 4.5;        // s
+  var PMT_FADE = 3.5;        // s, PMT glow lifetime (all events)
   var DEG = Math.PI / 180;
   var TILT_MAX = 60, TILT_MAX_NARROW = 45;   // deg; phones: steep arcs would run under text
-  var COSMIC_ALPHA = 0.75;   // ambient cosmic muons dimmer than clicked events (as in the TPC mode)
   var TOPO_P = [['mu', 0.45], ['e', 0.25], ['pi0', 0.15], ['mupi', 0.10], ['three', 0.05]];
 
   // Visual parameters (the v1 "Calm" variant, retuned for the fine grid)
@@ -358,6 +362,7 @@ window.__bgOptical = function (core) {
         }
         var req = pending[m.id]; delete pending[m.id];
         if (!req) return;   // cleared by a mode switch
+        if (typeof req === 'function') { req(m); return; }   // a module's kernel call (js/cosmic.js)
         addEvent(buildEvent(req, sparseFromQ(m.Q), m.P));
       };
     } catch (err) { useFallback('no worker'); }
@@ -425,9 +430,9 @@ window.__bgOptical = function (core) {
                am: alphaMul || 1 };
     ev.r0 = 2 * Math.round((Yv / pitch - e.vy) / h / 2);
     ev.c0 = Math.round(Xv / pitch - e.vx);
-    // decode: pm = [idx, q, t*16] u16 triplets; ph = per photon [nv, (x, y, z, t)*16 i16..., kind...]
+    // decode: pm = [idx, q*16, t*16] u16 triplets; ph = per photon [nv, (x, y, z, t)*16 i16..., kind...]
     var pm = [], i;
-    for (i = 0; i < e.pm.length; i += 3) pm.push(e.pm[i], e.pm[i + 1], e.pm[i + 2] / 16);
+    for (i = 0; i < e.pm.length; i += 3) pm.push(e.pm[i], e.pm[i + 1] / 16, e.pm[i + 2] / 16);
     var P = new Float32Array(meta.NSHOW * meta.MAXV * 5), o = 0, k = 0;
     while (o < e.ph.length) {
       var nv = e.ph[o++];
@@ -465,7 +470,7 @@ window.__bgOptical = function (core) {
         var b = o + k * 5;
         ph.x[k] = X(P[b]); ph.y[k] = Y(P[b + 1]);
         ph.q[k] = Math.max(0, Math.min(1, (D_PITCH - P[b + 2]) / D_PITCH));
-        ph.t[k] = P[b + 3] * SEC;
+        ph.t[k] = P[b + 3] * SEC_U();
       }
       ev.photons.push(ph);
       ev.tEnd = Math.max(ev.tEnd, ph.t[nv - 1] + 0.5);
@@ -474,7 +479,7 @@ window.__bgOptical = function (core) {
     var list = [], qmax = 0, m;
     for (m = 0; m < pm.length; m += 3) {
       var p = pm[m], j = (p / W) | 0, c = p - j * W;
-      list.push({ X: X(c + 0.5 * (j & 1)), Y: Y(j * h), q: pm[m + 1], t: pm[m + 2] * SEC });
+      list.push({ X: X(c + 0.5 * (j & 1)), Y: Y(j * h), q: pm[m + 1], t: pm[m + 2] * SEC_U() });
       qmax = Math.max(qmax, pm[m + 1]);
     }
     // robust scale: 97th percentile charge, so one hot PMT doesn't shrink everything
@@ -488,7 +493,7 @@ window.__bgOptical = function (core) {
       a.size = Math.sqrt(f);                          // disc diameter ~ sqrt(charge): area ~ charge
       var ss = Math.max(0, Math.min(1, (f - 0.03) / 0.3)); ss = ss * ss * (3 - 2 * ss);
       a.vis = 0.18 + 0.82 * ss;                      // single p.e. faint, ring bright
-      a.col = ramp((a.t - tref) / (20 * SEC), [0, 0, 0]);   // 0 early (blue) .. 1 late (warm), over 20 units
+      a.col = ramp((a.t - tref) / (T_SPAN * SEC_U()), [0, 0, 0]);   // 0 early (blue) .. 1 late (warm)
       ev.tEnd = Math.max(ev.tEnd, a.t + PMT_FADE);
       if (f > 0.1) { sx += a.X * a.q; sy += a.Y * a.q; sq += a.q; }
     }
@@ -570,10 +575,10 @@ window.__bgOptical = function (core) {
     var segs = req.segs;
     for (var si = 0; si < segs.length; si++) {
       var sg = segs[si];
-      var tt = tau / SEC - sg.t0;
+      var tt = tau / SEC_U() - sg.t0;
       if (tt <= 0) continue;
       var tEndS = sg.t0 + sg.L;
-      var fade = tau / SEC < tEndS + 18 ? 1 : Math.max(0, 1 - (tau / SEC - tEndS - 18) / 22);
+      var fade = tau / SEC_U() < tEndS + 18 ? 1 : Math.max(0, 1 - (tau / SEC_U() - tEndS - 18) / 22);
       if (fade <= 0) continue;
       var lt = Math.min(tt, sg.L);
       var sx = req.vx + sg.o[0], sy = req.vy + sg.o[1], sz = req.zv + sg.o[2];
@@ -654,12 +659,23 @@ window.__bgOptical = function (core) {
     }
   }
 
+  // Render layers from modules (js/cosmic.js): {drawGL(t, sc), drawPts(t, sc), active(), lit()}
+  var layers = [];
+  function layersAny(key) {
+    for (var i = 0; i < layers.length; i++) if (layers[i][key] && layers[i][key]()) return true;
+    return false;
+  }
+
   function paint(t, sc) {
-    if (!meta || !live.length) return;
+    if (!meta) return;
+    if (!live.length && !layersAny('lit')) return;
     measure();
     refreshKeep();
-    nPts = 0; nLnV = 0;
     if (clockOverride !== null) t = clockOverride;
+    gl.blendFunc(gl.ONE, gl.ONE);   // additive light, premultiplied colours
+    var L;
+    for (L = 0; L < layers.length; L++) if (layers[L].drawGL) layers[L].drawGL(t, sc);   // own GL programs
+    nPts = 0; nLnV = 0;
     for (var j = live.length - 1; j >= 0; j--) {
       var ev = live[j];
       AM = ev.req.am || 1;
@@ -669,25 +685,12 @@ window.__bgOptical = function (core) {
       drawEvent(ev, Math.max(tau, 0), sc, false);
     }
     AM = 1;
-    gl.blendFunc(gl.ONE, gl.ONE);   // additive light, premultiplied colours
+    for (L = 0; L < layers.length; L++) if (layers[L].drawPts) layers[L].drawPts(t, sc);   // shared point/line lists
     flush();
   }
 
-  // Ambient cosmic muon: like the TPC mode's cosmics, on the core's Poisson
-  // timer, but only while nothing else is lit, at the roomiest of a few
-  // random open spots in view.
-  function cosmic() {
-    if (live.length || Object.keys(pending).length) return;
-    measure();
-    var R = obstacles(), best = null, bf = 0;
-    for (var i = 0; i < 40; i++) {
-      var x = rand(0.06, 0.94) * vw, y = rand(0.12, 0.88) * vh;
-      if (inRects(x, y, R)) continue;
-      var f = freeRadius(x, y, R);
-      if (f > bf) { bf = f; best = [x, y]; }
-    }
-    if (best && bf > 70) spawn(best[0], best[1], 'mu', COSMIC_ALPHA);
-  }
+  // Ambient cosmic muon (js/cosmic.js), on the core's timer; one at a time
+  function cosmic() { if (cosmicMod) cosmicMod.tick(); }
 
   // ---- Mode interface (js/bg-drift.js) -----------------------------------------
   var api = {
@@ -695,16 +698,43 @@ window.__bgOptical = function (core) {
     stillWelcome: true,   // reduced motion: one still ring stands in for the TPC's plane
     spawn: function (x, y, fit) { return spawn(x, y, null, 1, fit); },
     cosmic: cosmic,
-    busy: function () { return live.length > 0; },
+    cosmicMean: 4,    // s, mean of the core's Poisson timer (clamped to >= 4 s); js/cosmic.js keeps one cosmic at
+                      // a time, ~15 s apart
+    busy: function () { return live.length > 0 || layersAny('active'); },
     paint: paint,
-    clear: function () { live.length = 0; pending = {}; },
+    clear: function () { live.length = 0; pending = {}; if (cosmicMod) cosmicMod.clear(); },
     resize: measure,
   };
+
+  // ---- Core API for modules (js/cosmic.js) ---------------------------------------
+  // A module adds a render layer and runs kernels through the shared worker.
+  var cosmicMod = null;
+  var mcore = {
+    gl: gl, dpr: core.dpr, vp: function () { measure(); return [vw, vh]; },
+    meta: function () { return meta; }, mode: function () { return mode; },
+    pitchPx: pitchPx, persp: persp, proj: proj, point: point, seg: seg, ramp: ramp, compile: compile,
+    now: now, reduceMotion: reduceMotion, obstacles: obstacles, inRects: inRects,
+    keepRects: function () { return keep; }, keepPx: KEEP_PX,
+    consts: { D: D_PITCH, n: N_INDEX, lam_s: LAM_S, lam_a: LAM_A, tanC: TAN_C, C_PX: C_PX, PMT_FADE: PMT_FADE,
+              T_SPAN: T_SPAN },
+    V: V, addLayer: function (l) { layers.push(l); }, start: core.repaint, paint: core.repaint,
+    asset: function (name) { return 'assets/optical/' + name + v; },
+    // run the kernel: th (Float32Array meta.NTH), n photons, key [u32, u32]; cb({Q, P, ms})
+    kernel: function (n, key, th, cb) {
+      if (mode !== 'wasm' || !worker) return false;
+      var id = nextId++;
+      pending[id] = cb;
+      worker.postMessage({ id: id, n: n, key: key, th: th });
+      return true;
+    },
+  };
+  if (window.__bgCosmic) cosmicMod = window.__bgCosmic(mcore);
   // Test and bake hooks (tools/optical/bake_requests.py): only with ?debug in the URL
   if (/[?&]debug(=|&|$)/.test(location.search)) {
     window.__bgOptical.last = { debug: {
       kernel: function () { return mode; },
       spawn: spawn,
+      cosmic: cosmicMod && cosmicMod.debug,
       busy: api.busy,
       lastEvent: function () { return live[live.length - 1] || null; },
       setClock: function (ms) { clockOverride = ms; },

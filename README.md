@@ -15,16 +15,17 @@ Plain HTML/CSS/JS, no build step.
   in the caption under the sensor plane at the page end. LArTPC: click to spawn a simulated neutrino
   interaction that drifts down onto the sensor plane at the bottom of the
   page. Water Cherenkov: click to light Cherenkov rings on a wall of PMTs
-  behind the page (`js/optical.js`, loaded only in that mode). Both have
-  ambient dots and occasional cosmic muons. On pages without a `#detector`
+  behind the page (`js/optical.js` and `js/cosmic.js`, loaded only in that
+  mode). Both have ambient dots and occasional cosmic muons. On pages without a `#detector`
   element it shows only the ambient dots. `?bg=tpc` or `?bg=wc` forces a mode;
   `?debug` exposes test hooks (`__bgOptical.last.debug`).
-- `js/optical.js`, `js/photon-worker.js` - the water Cherenkov mode: a
-  tallymap kernel compiled to WebAssembly simulates each event's photons in
-  a Web Worker
+- `js/optical.js`, `js/cosmic.js`, `js/photon-worker.js` - the water
+  Cherenkov mode (click events, cosmic muons, kernel worker): a tallymap
+  kernel compiled to WebAssembly simulates the photons in a Web Worker
 - `assets/bg/` - background event pool (`bg_events.json` + `.bin` files)
 - `assets/optical/` - water Cherenkov kernel (`photon.wasm`,
-  `photon-meta.json`) and precomputed fallback events (`events.json`)
+  `photon-meta.json`) and precomputed fallback events (`events.json`,
+  `cosmics.json`)
 - `assets/img/omar.jpg` - headshot (also the link-preview image)
 - `assets/Omar_Alterkait_CV.pdf` - CV PDF, rebuilt from `cv/` on every deploy
 - `cv/` - CV source (`cv.tex`, `res.cls`); not served on the site
@@ -51,5 +52,5 @@ Pushing to `main` runs `.github/workflows/pages.yml`, which:
 the live site is serving that commit.
 
 Keep the literal `?v=__BUILD__` on any new CSS/JS/asset URL that should be
-cache-busted. `js/optical.js` and `js/photon-worker.js` take the build tag
+cache-busted. `js/optical.js`, `js/cosmic.js` and `js/photon-worker.js` take the build tag
 from `js/bg-drift.js` at run time, so they need no `__BUILD__` of their own. Previewing locally (`python3 -m http.server`) works as is.

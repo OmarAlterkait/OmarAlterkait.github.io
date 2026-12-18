@@ -32,12 +32,13 @@
    resize/scroll handling, click routing, cosmic timer and frame loop:
      tpc  the liquid argon TPC described above (code below, the default
           behaviour of this file)
-     wc   a water Cherenkov PMT wall, js/optical.js, loaded only when
-          selected (it registers window.__bgOptical; see that file)
-   A mode is an object {dprCap, ready(), spawn(x, y), cosmic(), busy(),
+     wc   a water Cherenkov PMT wall, js/optical.js plus its cosmic muons
+          js/cosmic.js, loaded only when selected (they register
+          window.__bgOptical and window.__bgCosmic; see those files)
+   A mode is an object {dprCap, spawn(x, y), cosmic(), cosmicMean, busy(),
    paint(now, scroll), clear(), resize()}. One mode is active at a time;
    each page load picks one at random (?bg=tpc / ?bg=wc forces one), and
-   the .bg-modes switch in the first .bg-window flips between them.
+   the .bg-modes switch in the caption under the plane flips between them.
    --------------------------------------------------------------------------- */
 (function () {
   'use strict';
@@ -70,10 +71,12 @@
   var FORM_S = 1.05;         // interaction formation duration (grows in, no drift)
   var COSMIC_FORM_S = 0.65;  // cosmic muon draws in faster
   var FADE_IN_S = 0.10;      // per-point appear fade-in
-  var COSMIC_MEAN_S = 9;    // mean seconds between ambient cosmic rays
+  var COSMIC_MEAN_S = 5.3;  // s, Poisson mean between ambient cosmic rays (TPC; a mode may set cosmicMean);
+                            // with the 4-60 s clamp below they come every 6.5 s on average (was 9.8 s)
   var COSMIC_ALPHA = 0.75;   // cosmics dimmer than clicked events
   var AMBIENT_ALPHA = 0.42;  // dot alpha ceiling (original was 0.15-0.50)
   var AMBIENT_DENSITY = 1 / 18000;  // dots per viewport px^2 (original value)
+  var AMBIENT_MORE = 1.5, AMBIENT_MORE_NARROW = 1.25;   // extra dots on top (desktop, phones <= 640 px)
 
   // ---- Point shader (document-space math) -----------------------------------
   var VS = [
@@ -275,14 +278,22 @@
     // Viewport-anchored like the original placeholder field
     var w = window.innerWidth, h = window.innerHeight;
     var n = Math.min(400, Math.max(30, Math.floor(w * h * AMBIENT_DENSITY)));
-    var v = new Float32Array(n * 4);
+    var nAll = Math.round(n * (w <= 640 ? AMBIENT_MORE_NARROW : AMBIENT_MORE));
+    var v = new Float32Array(nAll * 4);
     for (var i = 0; i < n; i++) {
       v[i * 4] = Math.random() * w;
       v[i * 4 + 1] = Math.random() * h;
       v[i * 4 + 2] = Math.random();
       v[i * 4 + 3] = Math.random();
     }
-    ambN = n;
+    // The extra dots draw from crypto, not Math.random, so the original
+    // dots and everything sampled after them stay exactly as before.
+    if (nAll > n) {
+      var r = new Uint32Array((nAll - n) * 4);
+      crypto.getRandomValues(r);
+      for (var k = 0; k < r.length; k++) v[n * 4 + k] = r[k] / 4294967296 * (k % 4 === 0 ? w : k % 4 === 1 ? h : 1);
+    }
+    ambN = nAll;
     if (ambVbo) {
       gl.bindBuffer(gl.ARRAY_BUFFER, ambVbo);
       gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
@@ -440,7 +451,7 @@
   function scheduleCosmic() {
     // Poisson arrivals, clamped so it never machine-guns or goes silent
     var delay = Math.min(60, Math.max(4,
-      -Math.log(1 - Math.random()) * COSMIC_MEAN_S)) * 1000;
+      -Math.log(1 - Math.random()) * (active && active.cosmicMean || COSMIC_MEAN_S))) * 1000;
     setTimeout(function () {
       if (!document.hidden && active) active.cosmic();
       scheduleCosmic();
@@ -628,13 +639,21 @@
   var wcLoading = null;
   function loadWc() {
     if (wcLoading) return wcLoading;
-    wcLoading = new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = 'js/optical.js?v=__BUILD__';
-      s.onload = function () { if (window.__bgOptical) resolve(); else reject(); };
-      s.onerror = reject;
-      document.head.appendChild(s);
-    }).then(function () {
+    function script(src) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    // optical.js runs the mode; cosmic.js adds its cosmic muons (optional)
+    wcLoading = Promise.all([
+      script('js/optical.js?v=__BUILD__'),
+      script('js/cosmic.js?v=__BUILD__').catch(function () { /* clicks still work */ }),
+    ]).then(function () {
+      if (!window.__bgOptical) throw new Error('optical.js');
       return window.__bgOptical({
         gl: gl,
         build: '__BUILD__',

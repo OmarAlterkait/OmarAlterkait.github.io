@@ -3,8 +3,8 @@
 python bake.py REQUESTS.json OUT.json
 REQUESTS.json: event requests sampled by the site itself (__bgOptical.last.debug.bakeRequest in js/optical.js, with ?debug; see bake_requests.py),
 so topology sampling lives in one place. Each request is run through the same tallymap kernel natively.
-Encoding (base64): pm = uint16 triplets (PMT index, charge, 16 x mean time); ph = int16 stream, per displayed photon:
-n_vertices, then (16 x (x - vx), 16 x (y - vy), 16 x z, 16 x t, kind) per vertex. Charge > 65535 saturates (none seen).
+Encoding (base64): pm = uint16 triplets (PMT index, 16 x charge, 16 x mean time); ph = int16 stream, per displayed photon:
+n_vertices, then (16 x (x - vx), 16 x (y - vy), 16 x z, 16 x t, kind) per vertex. Charge > 4095 saturates (none seen).
 """
 import base64, json, os, sys
 import numpy as np, jax
@@ -21,7 +21,7 @@ for r in reqs:
     Q = np.asarray(res.outputs["Q"]); P = np.asarray(res.outputs["P"]).reshape(ph.NSHOW, ph.MAXV, 5)
     hit = np.nonzero(Q[:, 0] > 0)[0]
     q = Q[hit, 0]; tm = Q[hit, 1] / q
-    pm = np.stack([hit, np.minimum(q, 65535), np.clip(np.round(tm * 16), 0, 65535)], 1).astype(np.uint16).ravel()
+    pm = np.stack([hit, np.clip(np.round(q * 16), 1, 65535), np.clip(np.round(tm * 16), 0, 65535)], 1).astype(np.uint16).ravel()
     st = []
     for p in P[:NSHOW_BAKE]:
         nv = int((p[:, 4] > 0).sum())
