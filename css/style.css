@@ -259,12 +259,6 @@ main { padding: 0 1.25rem; }
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1.5rem 1.6rem;
-  transition: border-color 0.2s, transform 0.2s;
-}
-
-.card:hover {
-  border-color: rgba(110, 168, 220, 0.4);
-  transform: translateY(-2px);
 }
 
 .card h3 { font-size: 1.12rem; color: var(--text); margin-bottom: 0.2rem; }
@@ -346,6 +340,19 @@ main { padding: 0 1.25rem; }
 
 .news-text { flex: 1; }
 
+.news-more { margin-top: 0.5rem; }
+.news-more summary {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  padding: 0.35rem 0;
+}
+.news-more summary:hover { color: var(--accent); }
+
+.pub-authors strong { color: var(--text); font-weight: 600; }
+
+.footer-updated { font-size: 0.8rem; opacity: 0.7; margin-top: 0.3rem; }
+
 /* Anthropic-branded link: their terracotta accent (~5.9:1 on this bg) */
 .link-anthropic { color: #d97757; }
 .link-anthropic:hover { color: #e59078; }
@@ -367,19 +374,13 @@ main { padding: 0 1.25rem; }
 .tag {
   flex-shrink: 0;
   width: 4.6rem;
-  text-align: center;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.12rem 0;
+  text-align: left;
+  color: var(--text-dim);
 }
-
-.tag-talk { color: var(--accent); border-color: rgba(110, 168, 220, 0.35); }
-.tag-seminar { color: #9db4a8; border-color: rgba(157, 180, 168, 0.35); }
-.tag-poster { color: #b9a0d8; border-color: rgba(185, 160, 216, 0.35); }
 
 .award {
   color: var(--accent-warm);
@@ -504,7 +505,7 @@ html.bg-used .bg-hint:not(.bg-hint-keep) {
      chips, ballooning every row and overflowing on long words. */
   .talk-list li { flex-wrap: wrap; gap: 0.25rem 0.6rem; }
   .talk-list .news-text { flex-basis: 100%; }
-  .tag { width: auto; padding: 0.12rem 0.7rem; }
+  .tag { width: auto; }
   .chip-row { justify-content: center; margin-left: auto; margin-right: auto; }
   /* Panels are full-width on phones, so these gaps are the only place the
      animation shows through; keep them real but economize thumb-scrolling.

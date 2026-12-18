@@ -32,6 +32,10 @@ jobs:
         run: |
           sed -i "s/__BUILD__/${GITHUB_SHA:0:7}/g" index.html contact.html js/bg-drift.js
 
+      - name: Stamp last-updated date
+        run: |
+          sed -i "s/__UPDATED__/$(date -u -d @"$(git log -1 --format=%ct)" '+%B %Y')/" index.html
+
       # Build the CV from cv/cv.tex. On failure the committed PDF is served
       # unchanged and the run shows a warning, so a LaTeX error never blocks
       # a site deploy.
