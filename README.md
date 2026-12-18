@@ -16,7 +16,8 @@ Plain HTML/CSS/JS, no build step.
   `#detector` element it shows only the ambient dots.
 - `assets/bg/` - background event pool (`bg_events.json` + `.bin` files)
 - `assets/img/omar.jpg` - headshot (also the link-preview image)
-- `assets/Omar_Alterkait_CV.pdf` - CV
+- `assets/Omar_Alterkait_CV.pdf` - CV PDF, rebuilt from `cv/` on every deploy
+- `cv/` - CV source (`cv.tex`, `res.cls`); not served on the site
 - `tools/bg/` - scripts that generate `assets/bg/` (see its README)
 - `scripts/check-deploy.sh` - checks whether a commit is live
 
@@ -28,7 +29,10 @@ Pushing to `main` runs `.github/workflows/pages.yml`, which:
    `js/bg-drift.js` with the short commit SHA, so asset URLs change on each
    deploy and browsers don't serve stale CSS/JS;
 2. appends a `<!-- deployed: <sha> -->` stamp to `index.html`;
-3. deploys (retrying up to three times), then polls the live site until it
+3. builds `cv/cv.tex` into `assets/Omar_Alterkait_CV.pdf` (on a LaTeX
+   error it warns and keeps the committed PDF) and drops `cv/` from the
+   published files;
+4. deploys (retrying up to three times), then polls the live site until it
    serves that stamp.
 
 `scripts/check-deploy.sh [sha]` reports the workflow result and whether

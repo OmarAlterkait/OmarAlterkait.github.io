@@ -32,6 +32,28 @@ jobs:
         run: |
           sed -i "s/__BUILD__/${GITHUB_SHA:0:7}/g" index.html contact.html js/bg-drift.js
 
+      # Build the CV from cv/cv.tex. On failure the committed PDF is served
+      # unchanged and the run shows a warning, so a LaTeX error never blocks
+      # a site deploy.
+      - name: Build CV
+        id: cv
+        uses: xu-cheng/latex-action@v3
+        continue-on-error: true
+        with:
+          root_file: cv.tex
+          working_directory: cv
+
+      - name: Publish built CV
+        run: |
+          if [ "${{ steps.cv.outcome }}" = "success" ] && [ -f cv/cv.pdf ]; then
+            cp cv/cv.pdf assets/Omar_Alterkait_CV.pdf
+            echo "CV built from cv/cv.tex"
+          else
+            echo "::warning::CV build failed; serving the committed assets/Omar_Alterkait_CV.pdf"
+          fi
+          # The CV source lives in the repo for history; don't serve it
+          rm -rf cv
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

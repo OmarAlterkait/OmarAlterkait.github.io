@@ -1,0 +1,6 @@
+cv/*.pdf
+cv/*.log
+cv/*.aux
+cv/*.out
+cv/*.fls
+cv/*.fdb_latexmk
