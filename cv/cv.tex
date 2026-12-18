@@ -53,12 +53,12 @@ MS Physics \hfill{February, 2023}
  BA Physics (Magna Cum Laude)\\ BS Applied Mathematics
 
 \section{TECHNICAL\\SKILLS}
-Python (NumPy, JAX, Matplotlib, Pytorch, HDF5, Plotly, Pandas, Uproot, ...),\\ LaTeX, Containers, Git/Github, Mathematica, C++, ROOT, Linux, C, MATLAB, Excel (VBA), Arabic Calligraphy, and Fluent in both English and Arabic.
+Python (NumPy, JAX, Matplotlib, Pytorch, HDF5, Plotly, Pandas, Uproot, ...),\\ LaTeX, Containers, Git/Github, Mathematica, C++, ROOT, Linux, C, and fluent in both English and Arabic.
 
 \section{ML EXPERTISE}
 \textbf{Methods}: 
 Differentiable Programming, Sparse 3D Models (MinkowskiNet, PTv3), Equivariant Neural Networks (E3NN), Foundation Models, Self Supervised Learning, Hyperparameter Tuning\\
-\textbf{Scale}: 10M training samples, Multi-GPU JAX/PyTorch, $100-10,000\times$ speedups\\
+\textbf{Scale}: 10M training samples, Multi-GPU JAX/PyTorch, $10^2$-$10^4\times$ speedups\\
 \textbf{Applications}: 3D Inverse Problems, Multi-Modal Sensor Fusion, Differentiable Physics Simulation for Calibration and Reconstruction
 \begin{format}
 \title{l}\\
@@ -120,46 +120,38 @@ Future of Artificial Intelligence for Science in Japan \textbf{(Best Poster)}\hf
 International Neutrino Summer School\hfill August 2023
 
 \section{EXPERIENCE}
-
-\textbf{Neutrino Graduate RA}  \hfill{August 2021 - Present}\\
-PI : Taritree Wongjirad\\
+\textbf{Graduate Research Assistant, Tufts University} \hfill{August 2021 - Present}\\
+PI: Taritree Wongjirad
 \begin{itemize}[leftmargin=*]
-    \item \textbf{Multi-Modal Foundation Models for 3D Reconstruction in LArTPCs} (w/ Kazuhiro Terao, SLAC) [\href{https://github.com/OmarAlterkait/JAXTPC}{github.com/OmarAlterkait/JAXTPC}]
-    \begin{itemize}[leftmargin=*]
-        \item Generating first 10M event dataset with raw sensor waveforms paired with 3D ground truth (30$\times$ larger than existing)
-        \item Achieved 100$\times$ speedup (50s to 0.5s per event) via JAX/GPU rewrite; captures charge+light dual-modality from same physics events
-        \item Processing extreme global sparsity with locally dense information; reconstructing 3D trajectories from 2D tomographic projections
-        \item Developing multi-modal foundation models for efficient waveform processing at scale powered by a discrete wavelet decomposition tokenizer; implementing cross-modal masked autoencoding directly on raw data
-        \item Releasing JAX framework with Data Olympics challenges to drive collaborative algorithm development and establish benchmarks
-        \item Planning mechanistic interpretability analysis to understand learned physics representations and inductive biases
+    \item \textbf{Differentiable Simulation} (w/ Kazuhiro Terao, SLAC; C\'esar Jes\'us-Valls, CERN)
+    \begin{itemize}[leftmargin=*,label=$-$]
+        \item Developed LUCiD, the first end-to-end differentiable optical detector simulator; joint calibration of global optical parameters and per-sensor efficiencies across $\sim$10k PMTs, matching or surpassing conventional methods (PRX); since generalized into lumen for water Cherenkov detectors and LArTPCs
+        \item Rewrote optical and LArTPC simulations for GPUs in JAX: 2-4 orders of magnitude faster than CPU Monte Carlo (1M photons in 30\,ms; 50\,s to 0.5\,s per event)
+        \item Built tallymap, a JAX/CUDA primitive for variable-length particle histories
     \end{itemize}
-
-    \item \textbf{Differentiable Ray-Tracing for Optical Detector Calibration (LUCiD)} 
-    (w/ C\'esar Jes\'us Valls, CERN) [\href{https://github.com/CIDeR-ML/LUCiD}{github.com/CIDeR-ML/LUCiD}]
-    \begin{itemize}[leftmargin=*]
-        \item Developed first differentiable ray-tracing framework achieving end-to-end differentiability from particle parameters to detector response
-        \item Models photon emission using neural representations trained on simulation data; handles stochastic interactions while maintaining differentiability
-        \item Achieved 10,000$\times$ speedup over CPU Monte Carlo (1M photons in 30ms) via JAX automatic differentiation, JIT compilation, and grid-based spatial filtering
-        \item Matches state-of-the-art reconstruction baselines while enabling direct optimization through complex parameter landscapes where MCMC fails
-        \item Creating open-source benchmark dataset for ML-based detector reconstruction algorithm development
+    \item \textbf{Foundation Models for Detector Data} (w/ Kazuhiro Terao, SLAC)
+    \begin{itemize}[leftmargin=*,label=$-$]
+        \item Generated the first 10M-event dataset of raw sensor waveforms paired with 3D truth (30$\times$ larger than existing), with charge and light; public release soon
+        \item Developing helix, a foundation model for LArTPC wire data built on wavelet decomposition and cross-modal masked training
+        \item Contributed to Panda Diplomacy, sensor-level representation learning across high-energy and nuclear physics detectors
+        \item Developing mechanistic interpretability methods to understand what these models learn about the underlying physics
     \end{itemize}
-    
-    \item \textbf{Sparse Euclidean Equivariant Neural Networks for Particle Reconstruction}
-    (w/ Tess Smidt, MIT)
-    \begin{itemize}[leftmargin=*]
-        \item Developing sparse equivariant neural networks that preserve Euclidean symmetry (rotation, translation, reflection) eliminating need for data augmentation
+    \item \textbf{Equivariant Neural Networks} (w/ Tess Smidt, MIT)
+    \begin{itemize}[leftmargin=*,label=$-$]
+        \item Developing E(3)-equivariant architectures that scale to point clouds of up to 1M points, removing the need for data augmentation
+        \item Applications to 3D shape understanding, cosmology, and particle physics
     \end{itemize}
-    
-
 \end{itemize}
 
-\textbf{CMS HEP Undergraduate RA}  \hfill{October 2019 - July 2021}\\
-PI : Kevin Stenson
-\begin{itemize}[leftmargin=*]
-    \item Developed ML classifier for track reconstruction at upgraded LHC, replacing cut-based approach (Honors Thesis)
-\end{itemize}
+\textbf{CMS Undergraduate RA, CU Boulder} \hfill{October 2019 - July 2021}\\
+ML track classifier for the upgraded LHC (Honors Thesis; PI: Kevin Stenson)
 
- 
+\section{SOFTWARE}
+\textbf{tallymap}: JAX primitive for divergent loops with summed results \hfill \href{https://github.com/OmarAlterkait/tallymap}{github}\\
+\textbf{lumen}: differentiable optical-photon tracing (lumen-wc, lumen-tpc) \hfill \href{https://github.com/OmarAlterkait/lumen}{github}\\
+\textbf{LUCiD}: differentiable optical detector simulation (PRX) \hfill \href{https://github.com/CIDeR-ML/LUCiD}{github}\\
+\textbf{JAXTPC}: GPU-accelerated, differentiable LArTPC simulation \hfill \href{https://github.com/OmarAlterkait/JAXTPC}{github}\\
+\textbf{helix}: foundation model for LArTPC wire data \hfill \href{https://github.com/OmarAlterkait/helix}{github}
 
 \end{resume}
 \end{document}
