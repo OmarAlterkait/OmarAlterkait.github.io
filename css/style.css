@@ -10,9 +10,9 @@
   --text: #e8eaed;
   --text-dim: #98a2b3;
   --accent: #6ea8dc;
-  --accent-warm: #c9a45c;
   --border: rgba(255, 255, 255, 0.08);
   --maxw: 860px;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -35,6 +35,8 @@ body {
   height: 100%;
   z-index: -1;
 }
+
+h1, h2, h3, .nav-name { font-family: var(--serif); font-weight: 600; }
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -60,12 +62,8 @@ a:hover { text-decoration: underline; }
   justify-content: space-between;
 }
 
-.nav-name {
-  font-weight: 700;
-  color: var(--text);
-  letter-spacing: 0.02em;
-}
-.nav-name:hover { text-decoration: none; color: var(--accent); }
+.nav-name { color: var(--text); font-size: 1.05rem; }
+.nav-name:hover { text-decoration: none; }
 
 .nav-links { display: flex; gap: 1.4rem; }
 .nav-links a { color: var(--text-dim); font-size: 0.95rem; }
@@ -144,37 +142,11 @@ a:hover { text-decoration: underline; }
 
 .hero-text h1 {
   font-size: 2.6rem;
-  letter-spacing: -0.02em;
   margin-bottom: 0.3rem;
 }
 
 .hero-role { font-size: 1.15rem; color: var(--text); }
 .hero-role-sub { font-size: 1rem; color: var(--text-dim); margin-bottom: 1rem; }
-
-.hero-tagline {
-  max-width: 34rem;
-  color: var(--text-dim);
-  font-size: 1.05rem;
-  margin-bottom: 1.4rem;
-}
-
-.chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1.4rem;
-  max-width: 34rem;
-}
-
-.chip {
-  font-size: 0.82rem;
-  color: var(--text-dim);
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.28rem 0.85rem;
-  white-space: nowrap;
-}
 
 .icon-row { display: flex; gap: 1rem; }
 
@@ -182,19 +154,11 @@ a:hover { text-decoration: underline; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--bg-panel);
-  transition: border-color 0.2s, transform 0.2s;
+  width: 32px;
+  height: 32px;
 }
 
-.icon-row a:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-  text-decoration: none;
-}
+.icon-row a:hover { text-decoration: none; }
 
 .icon-row svg {
   width: 20px;
@@ -204,16 +168,6 @@ a:hover { text-decoration: underline; }
 }
 
 .icon-row a:hover svg { fill: var(--accent); }
-
-.icon-cv {
-  font-size: 0.82rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: var(--text-dim);
-  transition: color 0.2s;
-}
-
-.icon-row a:hover .icon-cv { color: var(--accent); }
 
 /* --- Sections ------------------------------------------------------------- */
 
@@ -231,19 +185,8 @@ main { padding: 0 1.25rem; }
 }
 
 .section h2 {
-  font-size: 1.7rem;
-  margin-bottom: 1.5rem;
-  letter-spacing: -0.01em;
-}
-
-.section h2::after {
-  content: "";
-  display: block;
-  width: 40px;
-  height: 2px;
-  margin-top: 0.5rem;
-  background: var(--accent);
-  border-radius: 2px;
+  font-size: 1.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .section p + p { margin-top: 1rem; }
@@ -252,38 +195,10 @@ main { padding: 0 1.25rem; }
 
 /* --- Research cards -------------------------------------------------------- */
 
-.cards { display: grid; gap: 1.25rem; }
+.cards { display: grid; gap: 1.8rem; }
 
-.card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 1.5rem 1.6rem;
-}
-
-.card h3 { font-size: 1.12rem; color: var(--text); margin-bottom: 0.2rem; }
-
-.card-collab {
-  font-size: 0.88rem;
-  color: var(--accent-warm);
-  margin-bottom: 0.7rem;
-}
-
-.card p { color: var(--text-dim); font-size: 0.97rem; }
-
-.card-links { margin-top: 0.8rem; }
-.card-links a {
-  font-size: 0.9rem;
-  margin-right: 1.2rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.25rem 0.9rem;
-  display: inline-block;
-}
-.card-links a:hover {
-  border-color: var(--accent);
-  text-decoration: none;
-}
+.card h3 { font-size: 1.2rem; color: var(--text); margin-bottom: 0.4rem; }
+.card p { color: var(--text-dim); }
 
 /* --- Publications ----------------------------------------------------------- */
 
@@ -298,16 +213,15 @@ main { padding: 0 1.25rem; }
 .pub-title { font-weight: 600; color: var(--text); }
 .pub-authors { color: var(--text-dim); font-size: 0.94rem; }
 .pub-venue { color: var(--text-dim); font-size: 0.94rem; font-style: italic; }
-.pub-venue strong { color: var(--accent-warm); font-style: normal; }
+.pub-venue strong { color: var(--text); font-style: normal; font-weight: 600; }
 
-.pub-link {
-  font-size: 0.85rem;
-  margin-left: 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.1rem 0.7rem;
+.pub-link { font-size: 0.92rem; margin-left: 0.5rem; }
+.pub-link + .pub-link::before {
+  content: "\00b7";
+  color: var(--text-dim);
+  margin-right: 0.5rem;
+  display: inline-block;
 }
-.pub-link:hover { border-color: var(--accent); text-decoration: none; }
 
 .section-note {
   margin-top: 1.3rem;
@@ -327,14 +241,14 @@ main { padding: 0 1.25rem; }
 }
 .news-list li:last-child { border-bottom: none; }
 
-.news-list strong { color: var(--accent-warm); }
+.news-list strong { color: var(--text); }
 .news-list em { color: var(--text); font-style: italic; }
 
 .news-date {
   flex-shrink: 0;
   width: 5.2rem;
-  font-weight: 600;
-  color: var(--accent);
+  color: var(--text-dim);
+  opacity: 0.8;
   font-variant-numeric: tabular-nums;
 }
 
@@ -347,15 +261,12 @@ main { padding: 0 1.25rem; }
   font-size: 0.9rem;
   padding: 0.35rem 0;
 }
-.news-more summary:hover { color: var(--accent); }
+.news-more summary:hover { color: var(--text); }
 
 .pub-authors strong { color: var(--text); font-weight: 600; }
 
 .footer-updated { font-size: 0.8rem; opacity: 0.7; margin-top: 0.3rem; }
 
-/* Anthropic-branded link: their terracotta accent (~5.9:1 on this bg) */
-.link-anthropic { color: #d97757; }
-.link-anthropic:hover { color: #e59078; }
 
 /* --- Talks & Presentations ------------------------------------------------- */
 
@@ -383,7 +294,7 @@ main { padding: 0 1.25rem; }
 }
 
 .award {
-  color: var(--accent-warm);
+  color: var(--text);
   font-weight: 600;
   font-size: 0.85rem;
   margin-left: 0.5rem;
@@ -498,7 +409,6 @@ html.bg-used .bg-hint:not(.bg-hint-keep) {
   }
   .hero-text h1 { font-size: 2rem; }
   .icon-row { justify-content: center; }
-  .hero-tagline { margin-left: auto; margin-right: auto; }
   .news-list li { flex-direction: column; gap: 0.1rem; }
   /* Talk rows: date + tags on their own line, text on the next. The desktop
      single-row flex left ~56px for the text beside the fixed-width date and
@@ -506,7 +416,6 @@ html.bg-used .bg-hint:not(.bg-hint-keep) {
   .talk-list li { flex-wrap: wrap; gap: 0.25rem 0.6rem; }
   .talk-list .news-text { flex-basis: 100%; }
   .tag { width: auto; }
-  .chip-row { justify-content: center; margin-left: auto; margin-right: auto; }
   /* Panels are full-width on phones, so these gaps are the only place the
      animation shows through; keep them real but economize thumb-scrolling.
      svh fallback: size against the visible viewport while the URL bar shows. */
