@@ -62,8 +62,8 @@ window.__bgCosmic = function (core) {
   var F_MIN = 0.08;          // hits below this fraction of the reference charge are not stored
   var TYPES = [['thru', 0.35], ['stop', 0.35], ['shower', 0.25], ['bundle', 0.05]];
   var SIDE_MAX = 50 * DEG;   // largest sideways (projected zenith) angle on the page
-  var GAP_S = [11, 13];      // s from one cosmic's start before the page's timer may start the next (one at a
-                             // time; with the timer's ticks this spaces them ~15 s apart)
+  var GAP_S = [5, 7];        // s from one cosmic's start before the page's timer may start the next (one at a
+                             // time; the previous one must also have landed; ~9 s apart on average)
 
   var EPOCH0 = core.now();   // hit times are stored relative to this (s)
 
@@ -578,17 +578,28 @@ window.__bgCosmic = function (core) {
     return true;
   }
 
+  // The page's cosmic timer calls this. One cosmic at a time; when the previous one is still in flight,
+  // retry as soon as its light has landed instead of waiting for the timer's next tick.
+  var retry = 0;
+  function tick() {
+    if (core.reduceMotion || document.hidden) return false;
+    var wait = (quietUntil - Date.now()) / 1000;
+    // one muon at a time: the previous one may only be fading out (its photons all landed, PMTs dimming)
+    if (C && !frozen()) wait = Math.max(wait, C.tEnd - K.PMT_FADE - 0.6 - (core.now() - C.epoch) / 1000);
+    if (C && frozen()) return false;
+    if (wait > 0) {
+      if (!retry) retry = setTimeout(function () { retry = 0; tick(); }, 1000 * (wait + rand(0.5, 2)));
+      return false;
+    }
+    quietUntil = Date.now() + 1000 * rand(GAP_S[0], GAP_S[1]);
+    return fire('random');
+  }
+
   // ---- Module interface (js/optical.js) ----------------------------------------------------
   return {
     // the page's cosmic timer: one cosmic at a time, none with reduced motion or a hidden tab
-    tick: function () {
-      if (core.reduceMotion || document.hidden || Date.now() < quietUntil) return false;
-      // one muon at a time: the previous one may only be fading out (its photons all landed, PMTs dimming)
-      if (C && (frozen() || (core.now() - C.epoch) / 1000 < C.tEnd - K.PMT_FADE - 0.6)) return false;
-      quietUntil = Date.now() + 1000 * rand(GAP_S[0], GAP_S[1]);
-      return fire('random');
-    },
-    clear: function () { C = null; clearHits(); },
+    tick: tick,
+    clear: function () { C = null; clearHits(); if (retry) { clearTimeout(retry); retry = 0; } },
     // test and bake hooks (?debug only, via js/optical.js)
     debug: {
       fire: fire,
