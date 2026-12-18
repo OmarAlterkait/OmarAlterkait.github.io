@@ -27,6 +27,7 @@
       <div class="nav-links">
         <a href="#about">About</a>
         <a href="#research">Research</a>
+        <a href="#software">Software</a>
         <a href="#news">News</a>
         <a href="#publications">Publications</a>
         <a href="#talks">Talks</a>
@@ -83,18 +84,13 @@
     <section id="about" class="section">
       <h2>About</h2>
       <p>
-        I work at the intersection of machine learning and neutrino physics. My research centers on
-        <strong>sparse 3D inverse problems</strong>: reconstructing particle interactions from raw, sensor-level
-        data in detectors like liquid argon time projection chambers and large optical detectors. To do that,
-        I develop <strong>GPU-accelerated differentiable simulators</strong> in JAX, achieving 100&times; to
-        10,000&times; speedups over traditional Monte Carlo, and <strong>self-supervised multi-modal foundation
-        models</strong> trained on datasets of more than 10 million events. Throughout, I care about what happens
-        at the sensor level: signal processing on raw waveforms, fusing multiple readout modalities, and robustness
-        to the domain shift between simulation and real detector data.
+        I work on machine learning and scientific computing for particle physics. Much of my work is about
+        bringing the field&rsquo;s computational tools up to date. This includes fast, differentiable simulation,
+        foundation models for detector data, and neural networks that respect physical symmetries.
       </p>
       <p>
         I am a PhD candidate at Tufts University advised by Taritree Wongjirad, and an IAIFI Junior Investigator at MIT.
-        I was a DOE SCGSR Fellow at SLAC working with Kazuhiro Terao, then an SCGSR-IRCA Fellow at CERN.
+        I was previously a DOE SCGSR Fellow at SLAC and an SCGSR-IRCA Fellow at CERN.
         In 2027 I will be visiting SLAC and LBNL.
       </p>
     </section>
@@ -113,7 +109,7 @@
             set of parameters. Inferring those parameters from data is harder, and relies on brute-force search or
             on simplified approximations of the simulation. Rewriting these codes for GPUs, with automatic
             differentiation throughout, removes this limitation. With proper modernization, some of these
-            simulations become three to five orders of magnitude faster. The simulation can then be fitted to data
+            simulations become two to four orders of magnitude faster. The simulation can then be fitted to data
             directly. Gradients also open up techniques that were previously impractical, such as uncertainty
             quantification and hybrid models that pair physical laws with neural networks. We are developing such
             simulations for particle physics.
@@ -153,6 +149,37 @@
         </article>
 
       </div>
+    </section>
+
+    <section id="software" class="section">
+      <h2>Software</h2>
+      <ul class="pub-list">
+        <li>
+          <span class="pub-title">tallymap</span><br>
+          <span class="pub-authors">A JAX primitive for loops whose length varies per item and whose results are sums, such as particle transport. Includes a CUDA kernel for GPUs.</span>
+          <a class="pub-link" href="https://github.com/OmarAlterkait/tallymap" target="_blank" rel="noopener">GitHub</a>
+        </li>
+        <li>
+          <span class="pub-title">lumen</span><br>
+          <span class="pub-authors">Differentiable optical-photon tracing in JAX, with detector packages for water Cherenkov detectors (<a href="https://github.com/OmarAlterkait/lumen-wc" target="_blank" rel="noopener">lumen-wc</a>) and liquid argon TPCs (<a href="https://github.com/OmarAlterkait/lumen-tpc" target="_blank" rel="noopener">lumen-tpc</a>).</span>
+          <a class="pub-link" href="https://github.com/OmarAlterkait/lumen" target="_blank" rel="noopener">GitHub</a>
+        </li>
+        <li>
+          <span class="pub-title">LUCiD</span><br>
+          <span class="pub-authors">Differentiable simulation of optical particle detectors, used for calibration and reconstruction in the Physical Review X paper.</span>
+          <a class="pub-link" href="https://github.com/CIDeR-ML/LUCiD" target="_blank" rel="noopener">GitHub</a>
+        </li>
+        <li>
+          <span class="pub-title">JAXTPC</span><br>
+          <span class="pub-authors">GPU-accelerated, differentiable simulation of liquid argon TPCs.</span>
+          <a class="pub-link" href="https://github.com/OmarAlterkait/JAXTPC" target="_blank" rel="noopener">GitHub</a>
+        </li>
+        <li>
+          <span class="pub-title">helix</span><br>
+          <span class="pub-authors">A foundation model for liquid argon TPC wire data, pretrained with masked modelling.</span>
+          <a class="pub-link" href="https://github.com/OmarAlterkait/helix" target="_blank" rel="noopener">GitHub</a>
+        </li>
+      </ul>
     </section>
 
     <section id="news" class="section">
