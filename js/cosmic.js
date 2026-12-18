@@ -20,8 +20,12 @@
    shader animates flash and fade (size = charge, colour = arrival time
    relative to the muon passing, as for click events).
 
-   The page's cosmic timer (js/bg-drift.js) calls tick() about every 15 s;
-   one cosmic at a time. Sideways angle from cos^2 zenith, up to ~50 deg;
+   Up to MAX_LIVE cosmics at once, started by this file's own Poisson timer
+   (about every 5 s, at least 2 s apart; the page's cosmic timer in
+   js/bg-drift.js only starts it through tick()). They share the worker: kernel
+   calls queue here, the ones nearest the view go first, and the photon budget
+   is split over the muons in flight so the total load stays near LOAD. New
+   tracks keep away from live ones. Sideways angle from cos^2 zenith, up to ~50 deg;
    steep tracks enter from the left or right edge above the view and cross
    it diagonally, placed so the taper end (and a stopping muon's Michel ring)
    lands in reachable open space where possible. Light near the detector
@@ -46,7 +50,13 @@ window.__bgCosmic = function (core) {
   var LOAD = 0.25;           // target worker load (fraction of one core)
   var N_INIT = 50000, N_MIN = 6000, N_MAX = 65536;
   var Y_REF = 4500;          // charge normalisation: photons per pitch of muon yield
-  var MAXH = 20000;          // PMT hit ring buffer
+  var MAX_LIVE = 3;          // cosmics on screen at once
+  var MAXH = 60000;          // PMT hit ring buffer (a bundle alone can fill 20k; room for MAX_LIVE at once)
+  var GAP_MEAN = 5, GAP_MIN = 2;   // s between starts: GAP_MIN + exponential, mean GAP_MEAN
+  var INFLIGHT = 2;          // cosmic kernel calls in the worker at once (the rest queue here, nearest the view first)
+  var CROWD_DIM = [1, 0.85, 0.75];   // per-cosmic brightness with 1, 2, 3 live (overlapping bands stay calm)
+  function crowd() { return CROWD_DIM[Math.min(live.length, CROWD_DIM.length) - 1] || 1; }
+  var SPREAD = 0.25;         // a new track keeps this fraction of the view width from live ones where it can
   var ALPHA = 0.7;           // cosmics dimmer than click events
   // Muon stop -> Michel electron, s on screen. Deliberately compressed: the real delay (muon lifetime, 2.2 us) is
   // ~1000x the time light takes to cross the tank, so at this clock it would be minutes.
@@ -62,8 +72,6 @@ window.__bgCosmic = function (core) {
   var F_MIN = 0.08;          // hits below this fraction of the reference charge are not stored
   var TYPES = [['thru', 0.35], ['stop', 0.35], ['shower', 0.25], ['bundle', 0.05]];
   var SIDE_MAX = 50 * DEG;   // largest sideways (projected zenith) angle on the page
-  var GAP_S = [5, 7];        // s from one cosmic's start before the page's timer may start the next (one at a
-                             // time; the previous one must also have landed; ~9 s apart on average)
 
   var EPOCH0 = core.now();   // hit times are stored relative to this (s)
 
@@ -88,6 +96,7 @@ window.__bgCosmic = function (core) {
     '  float env = (age < 0.0 || age > uFade) ? 0.0 :',
     '    min(1.0, age / 0.08) * pow(1.0 - age / uFade, 1.7) * (1.0 + 0.8 * exp(-age * 5.0));',
     '  env = mix(env, 0.75, uStatic);',
+    '  if (env <= 0.0) { vCol = vec3(0.0); vA = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }',   // dark: skip the rest
     '  float u = clamp(aU, 0.0, 1.0);',   // arrival time: accent blue -> lavender -> warm
     '  vec3 c0 = vec3(0.43, 0.66, 0.86), c1 = vec3(0.78, 0.72, 0.88), c2 = vec3(0.96, 0.66, 0.38);',
     '  vCol = u < 0.5 ? mix(c0, c1, u * 2.0) : mix(c1, c2, u * 2.0 - 1.0);',
@@ -120,6 +129,7 @@ window.__bgCosmic = function (core) {
   function pushHit(x, y, t, size, u, vis) {
     if (t > lastHitT) lastHitT = t;
     var o = hHead * HSTRIDE;
+    if (hCount === MAXH && hits[o + 2] + K.PMT_FADE > (core.now() - EPOCH0) / 1000) perf.evicted = (perf.evicted || 0) + 1;
     hits[o] = x; hits[o + 1] = y; hits[o + 2] = t; hits[o + 3] = size; hits[o + 4] = u; hits[o + 5] = vis;
     if (dirty.length && dirty[dirty.length - 1][1] === hHead) dirty[dirty.length - 1][1]++;
     else dirty.push([hHead, hHead + 1]);
@@ -149,7 +159,8 @@ window.__bgCosmic = function (core) {
   }
 
   // ---- Cosmic state ------------------------------------------------------------
-  var C = null;                 // the live cosmic (one at a time)
+  var live = [];                // live cosmics, oldest first (at most MAX_LIVE)
+  var queue = [], inflight = 0, lastSent = 0;   // pending kernel calls (shared worker)
   var perf = { chunks: 0, photons: 0, ms: 0, msList: [], nList: [], skipped: 0, t0: 0, q95: [] };
   var nsPerPhoton = null;       // EMA of kernel cost
   var recorder = null;          // bake hook: collects chunk requests
@@ -173,7 +184,42 @@ window.__bgCosmic = function (core) {
     }
     return 0;
   }
+  // page x of cosmic c's muons at page y (null where none crosses it)
+  function trackXs(c, yPage) {
+    var HR = core.meta().HROW, out = [];
+    c.muons.forEach(function (m) {
+      var a = at(m, 0), b = at(m, m.L);
+      var ya = (a[1] + c.ror * HR) * c.pitch, yb = (b[1] + c.ror * HR) * c.pitch;
+      if (yb === ya) return;
+      var f = (yPage - ya) / (yb - ya);
+      if (f < 0 || f > 1) return;
+      out.push((a[0] + (b[0] - a[0]) * f + c.cor) * c.pitch);
+    });
+    return out;
+  }
+  // distance (px) from cosmic c to the nearest live track, measured across the lower view (where tracks show)
+  function clearance(c) {
+    var vp = core.vp(), sc = window.scrollY, best = 1e9;
+    [0.45, 0.75].forEach(function (fy) {
+      var y = sc + fy * vp[1], mine = trackXs(c, y);
+      live.forEach(function (o) {
+        var xs = trackXs(o, y);
+        mine.forEach(function (x) { xs.forEach(function (xo) { best = Math.min(best, Math.abs(x - xo)); }); });
+      });
+    });
+    return best;
+  }
   function makeCosmic(type, opt) {
+    if (!live.length || (opt && opt.x !== undefined)) return makeOne(type, opt);
+    var want = SPREAD * core.vp()[0], best = null, bestD = -1;
+    for (var t = 0; t < 10; t++) {
+      var c = makeOne(type, opt), d = clearance(c);
+      if (d >= want) return c;
+      if (d > bestD) { bestD = d; best = c; }
+    }
+    return best;
+  }
+  function makeOne(type, opt) {
     opt = opt || {};
     var meta = core.meta(), vp = core.vp(), vw = vp[0], vh = vp[1];
     var pitch = core.pitchPx(), sc = window.scrollY, HR = meta.HROW, D = K.D;
@@ -271,6 +317,14 @@ window.__bgCosmic = function (core) {
   }
   function at(m, s) { return [m.S[0] + m.d[0] * s, m.S[1] + m.d[1] * s, m.S[2] + m.d[2] * s]; }
 
+  function musInFlight() {   // muons of all live cosmics still moving (they share the budget)
+    var n = 0, now = core.now();
+    live.forEach(function (c) {
+      var s = (now - c.epoch) / 1000 / c.SEC;
+      c.muons.forEach(function (m) { if (s < m.L + LOOK_CH * CH_PX / c.pitch || core.reduceMotion) n++; });
+    });
+    return Math.max(1, n);
+  }
   function budget(nMu) {   // photons per chunk so the worker stays near LOAD of one core
     if (nsPerPhoton === null) return N_INIT / nMu;
     var periodMs = CH_PX / K.C_PX * 1000;
@@ -287,8 +341,7 @@ window.__bgCosmic = function (core) {
         segs.push({ P: at(m, sh.s), d: sh.d, L: sh.L, fend: 0, sigj: sh.sigj, w: sh.w, t0: sh.s });
     });
     var c0 = Math.round(P0[0] - meta.W / 2), r0 = 2 * Math.round((P0[1] / meta.HROW - 0.65 * meta.H) / 2);   // light trails behind (up)
-    var ppy = budget(c.muons.length) / (CH_PX / c.pitch);
-    submit(c, mi, segs, c0, r0, ppy, 'chunk');
+    enqueue(c, mi, segs, c0, r0, 'chunk', 0, P0[1]);
   }
 
   function requestMichel(c) {
@@ -297,9 +350,33 @@ window.__bgCosmic = function (core) {
     d = norm(d);   // isotropic: the Michel electron forgets the muon direction
     var segs = [{ P: P, d: d, L: 0.7, fend: 0, sigj: 12 * DEG, w: 2.2, t0: m.L + MICHEL_PAUSE / c.SEC }];
     var c0 = Math.round(P[0] - meta.W / 2), r0 = 2 * Math.round((P[1] / meta.HROW - 0.5 * meta.H) / 2);
-    submit(c, 0, segs, c0, r0, budget(1) / (CH_PX / c.pitch), 'michel', segs[0].t0);
+    enqueue(c, 0, segs, c0, r0, 'michel', segs[0].t0, P[1]);
   }
 
+  // Queue a kernel call; pump() sends the ones nearest the view first, at most INFLIGHT at a time, with the
+  // photon budget of the moment (split over all muons in flight).
+  function enqueue(c, mi, segs, c0, r0, kind, tKind, yRel) {
+    queue.push({ c: c, mi: mi, segs: segs, c0: c0, r0: r0, kind: kind, tKind: tKind, yRel: yRel });
+    pump();
+  }
+  function pump() {
+    if (inflight && core.now() - lastSent > 5000) inflight = 0;   // a lost reply must not stall the queue
+    while (inflight < INFLIGHT && queue.length) {
+      var sc = window.scrollY, vh = core.vp()[1], bi = -1, bd = 1e18;
+      for (var i = 0; i < queue.length; i++) {
+        var q = queue[i];
+        if (live.indexOf(q.c) < 0) { queue.splice(i--, 1); continue; }
+        var y = (q.yRel + q.c.ror * core.meta().HROW) * q.c.pitch;   // chunk start, page px
+        var d = Math.max(0, sc - y, y - (sc + vh)) + (q.kind === 'michel' ? -1 : 0);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      if (bi < 0) return;
+      var r = queue.splice(bi, 1)[0];
+      var ppy = budget(musInFlight()) / (CH_PX / r.c.pitch);
+      inflight++; lastSent = core.now();
+      submit(r.c, r.mi, r.segs, r.c0, r.r0, ppy, r.kind, r.tKind);
+    }
+  }
   function submit(c, mi, segs, c0, r0, ppy, kind, tKind) {
     var tt = makeTh(segs, c0, r0);
     var n = Math.round(Math.max(N_MIN, Math.min(N_MAX, ppy * tt.wsum)));
@@ -310,7 +387,9 @@ window.__bgCosmic = function (core) {
                                   tReq: (core.now() - c.epoch) / 1000 / c.SEC, key: [key[0], key[1]],
                                   th: Array.from(tt.th) });
     core.kernel(n, [key[0], key[1]], tt.th, function (res) {
-      if (C !== c) return;   // a newer cosmic replaced this one
+      inflight = Math.max(0, inflight - 1);
+      pump();
+      if (live.indexOf(c) < 0) return;   // cleared meanwhile
       perf.chunks++; perf.photons += n; perf.ms += res.ms; perf.msList.push(res.ms); perf.nList.push(n);
       var ns = res.ms * 1e6 / n;
       nsPerPhoton = nsPerPhoton === null ? ns : 0.7 * nsPerPhoton + 0.3 * ns;
@@ -338,7 +417,7 @@ window.__bgCosmic = function (core) {
       list.push([x, y, qn, pm[i + 2], req.kind === 'michel' ? pm[i + 2] - req.tKind : pm[i + 2] - sproj]);
     }
     if (!list.length) return;
-    var vMul = c.muons.length > 1 ? 0.75 : 1;   // bundles: dimmer, they overlap
+    var vMul = (c.muons.length > 1 ? 0.75 : 1) * crowd();   // bundles: dimmer, they overlap; so do crowds
     var qs = list.map(function (a) { return a[2]; }).sort(function (a, b) { return a - b; });
     var q95 = qs[Math.floor(0.95 * (qs.length - 1))];
     perf.q95.push([req.kind, +q95.toFixed(3), +(m.S[2] + m.d[2] * (req.s0 || 0)).toFixed(1)]);
@@ -442,13 +521,18 @@ window.__bgCosmic = function (core) {
   }
 
   function drawPts(t, sc) {
-    var c = C;
-    if (!c) return;
+    for (var i = 0; i < live.length; i++) {
+      var c = live[i], tau = (t - c.epoch) / 1000;
+      if (tau > c.tEnd && !frozen()) { endCosmic(c); live.splice(i--, 1); continue; }
+      drawCosmic(c, t, sc);
+    }
+  }
+  function endCosmic(c) { (c.timers || []).forEach(clearTimeout); }
+  function drawCosmic(c, t, sc) {
     var tau = (t - c.epoch) / 1000, V = core.V, k = V.persp, D = K.D, pitch = c.pitch, HR = core.meta().HROW;
     if (core.reduceMotion) { schedule(c, 0, sc); return; }
-    if (tau > c.tEnd && !frozen()) { C = null; return; }
     if (c.live) schedule(c, tau, sc);
-    var vh = core.vp()[1];
+    var vh = core.vp()[1], dimNow = crowd();
     // muon heads with a short trail
     for (var mi = 0; mi < c.muons.length; mi++) {
       var m = c.muons[mi], s = tau / c.SEC, endA = 1;
@@ -484,7 +568,7 @@ window.__bgCosmic = function (core) {
       core.proj(tmpA[0], tmpA[1], tmpA[2], k, sc, tmpB);
       if (tmpB[1] < -30 || tmpB[1] > vh + 30) continue;
       var dd = 1 - 0.35 * tmpA[2], ap = Math.min(1, (tau - ph.t[0]) / 0.08);
-      var a = 0.62 * ALPHA * dd * ap;
+      var a = 0.62 * ALPHA * dd * ap * dimNow;
       nDrawn++;
       if (fade > 0) core.point(tmpB[0], tmpB[1], 1.8 * tmpB[2], C_PH, a * fade, 0.15);
       // short tail
@@ -501,21 +585,25 @@ window.__bgCosmic = function (core) {
 
   var frozenFlag = false;
   function frozen() { return frozenFlag; }
-  core.addLayer({ drawGL: drawGL, drawPts: drawPts, active: function () { return !!C && !core.reduceMotion; },
-                  lit: function () { return !!C || (core.now() - EPOCH0) / 1000 < lastHitT + K.PMT_FADE + 0.2; } });
+  core.addLayer({ drawGL: drawGL, drawPts: drawPts, active: function () { return live.length > 0 && !core.reduceMotion; },
+                  lit: function () { return live.length > 0 || (core.now() - EPOCH0) / 1000 < lastHitT + K.PMT_FADE + 0.2; } });
 
   // ---- Fire ------------------------------------------------------------------------
-  var quietUntil = 0;   // timer only; the first cosmic may come on the timer's first tick
+  function makeRoom() {   // debug.fire at MAX_LIVE: the oldest goes
+    while (live.length >= MAX_LIVE) endCosmic(live.shift());
+  }
   function fire(type, opt) {
     var meta = core.meta(), mode = core.mode();
     if (!meta || (mode !== 'wasm' && mode !== 'baked')) return false;
     if (!type || type === 'random') type = pick(TYPES);
-    if (core.reduceMotion) clearHits();
+    if (core.reduceMotion) { clearAll(); }
     if (mode === 'baked') return fireBaked(type);
-    C = makeCosmic(type, opt);
-    C.live = true;
-    perf.t0 = core.now();
-    if (core.reduceMotion) schedule(C, 0, window.scrollY);
+    var c = makeCosmic(type, opt);
+    makeRoom();
+    c.live = true;
+    live.push(c);
+    if (live.length === 1) perf.t0 = core.now();
+    if (core.reduceMotion) schedule(c, 0, window.scrollY);
     core.start();
     return true;
   }
@@ -535,9 +623,9 @@ window.__bgCosmic = function (core) {
     });
   }
   function fireBaked(type) {
-    var asked = core.now();
+    var gen = clearGen;
     loadBaked().then(function (b) {
-      if (C && C.epoch >= asked) return;   // one at a time (another cosmic started while the file loaded)
+      if (gen !== clearGen) return;   // cleared (mode switch) while the file loaded
       var cands = b.cosmics.filter(function (x) { return x.type === type; });
       if (!cands.length) cands = b.cosmics;
       var rec = cands[(Math.random() * cands.length) | 0];
@@ -547,14 +635,25 @@ window.__bgCosmic = function (core) {
         muons: rec.muons.map(function (m) { return { S: m.S, d: m.d, L: m.L, stop: m.stop, showers: [], bounds: [0, m.L], next: 1 }; }),
         photons: [], tEnd: rec.tEnd, n: 0, live: false,
       };
-      // re-anchor: keep the recorded track relative to the viewport (x fraction, start above the top)
-      c.cor = Math.round(vp[0] * rec.xfrac / pitch - rec.S0x);
+      // re-anchor: keep the recorded track relative to the viewport (start above the top); the entry x is the
+      // recorded fraction of the width when alone, else the candidate farthest from the live tracks
       c.ror = 2 * Math.round(((sc - 0.08 * vp[1]) / pitch - LEAD * rec.z0 - rec.S0y) / meta.HROW / 2);
-      C = c;
+      var xf = [rec.xfrac], bestD = -1, bestCor = 0;
+      if (live.length) for (var t = 0; t < 9; t++) xf.push(rand(0.12, 0.88));
+      for (var t2 = 0; t2 < xf.length; t2++) {
+        c.cor = Math.round(vp[0] * xf[t2] / pitch - rec.S0x);
+        var dd = live.length ? clearance(c) : 1e9;
+        if (dd > bestD) { bestD = dd; bestCor = c.cor; }
+        if (dd >= SPREAD * vp[0]) break;
+      }
+      c.cor = bestCor;
+      makeRoom();
+      live.push(c);
+      c.timers = [];
       rec.calls.forEach(function (call) {
         var due = Math.max(0, call.tReq * c.SEC * 1000);
-        setTimeout(function () {
-          if (C !== c) return;
+        c.timers.push(setTimeout(function () {
+          if (live.indexOf(c) < 0) return;
           var pm16 = new Uint16Array(b.buf, call.pmOff, call.pmLen), pm = [];
           for (var i = 0; i < pm16.length; i += 3) pm.push(pm16[i], pm16[i + 1] / 16, pm16[i + 2] / 4);
           var P = new Float32Array(meta.NSHOW * meta.MAXV * 5), ph = new Int16Array(b.buf, call.phOff, call.phLen);
@@ -571,57 +670,77 @@ window.__bgCosmic = function (core) {
           c.n += call.n;
           ingest(c, { mi: call.mi, c0: call.c0, r0: call.r0, n: call.n, wsum: call.wsum, kind: call.kind,
                       tKind: call.tKind, s0: call.s0 }, pm, P);
-        }, core.reduceMotion ? 0 : due);
+        }, core.reduceMotion ? 0 : due));
       });
       core.start();
     }).catch(function (e) { console.warn('optical: no fallback cosmics', e); });
     return true;
   }
 
-  // The page's cosmic timer calls this. One cosmic at a time; when the previous one is still in flight,
-  // retry as soon as its light has landed instead of waiting for the timer's next tick.
-  var retry = 0;
-  function tick() {
-    if (core.reduceMotion || document.hidden) return false;
-    var wait = (quietUntil - Date.now()) / 1000;
-    // one muon at a time: the previous one may only be fading out (its photons all landed, PMTs dimming)
-    if (C && !frozen()) wait = Math.max(wait, C.tEnd - K.PMT_FADE - 0.6 - (core.now() - C.epoch) / 1000);
-    if (C && frozen()) return false;
-    if (wait > 0) {
-      if (!retry) retry = setTimeout(function () { retry = 0; tick(); }, 1000 * (wait + rand(0.5, 2)));
-      return false;
-    }
-    quietUntil = Date.now() + 1000 * rand(GAP_S[0], GAP_S[1]);
+  // Own start timer: Poisson-like, GAP_MIN + exponential (mean GAP_MEAN overall). The page's cosmic timer
+  // calls tick(), which starts this timer (and the first cosmic) and is a no-op while it runs. clear() stops it.
+  var timer = 0;
+  function canStart() {
+    if (core.reduceMotion || document.hidden || frozen() || recorder) return false;   // (recording: one at a time)
+    var now = core.now(), n = 0;   // count cosmics whose muons are still in flight (fading ones don't count)
+    live.forEach(function (c) { if ((now - c.epoch) / 1000 < c.tEnd - K.PMT_FADE - 0.6) n++; });
+    return n < MAX_LIVE && live.length < MAX_LIVE + 1;
+  }
+  function startOne() {
+    if (!canStart()) return false;
+    if (live.length >= MAX_LIVE) endCosmic(live.shift());   // the oldest is only fading: let it go
     return fire('random');
+  }
+  function arm() {
+    var dt = GAP_MIN - (GAP_MEAN - GAP_MIN) * Math.log(1 - Math.random());
+    timer = setTimeout(function () { timer = 0; startOne(); arm(); }, 1000 * dt);
+  }
+  function tick() {
+    if (core.reduceMotion || timer) return false;
+    var r = startOne();
+    arm();
+    return r;
+  }
+  var clearGen = 0;
+  function clearAll() {
+    live.forEach(endCosmic); live = []; queue.length = 0; clearHits(); clearGen++;
   }
 
   // ---- Module interface (js/optical.js) ----------------------------------------------------
   return {
-    // the page's cosmic timer: one cosmic at a time, none with reduced motion or a hidden tab
+    // the page's cosmic timer: starts this file's own timer; none with reduced motion, no new starts in a hidden tab
     tick: tick,
-    clear: function () { C = null; clearHits(); if (retry) { clearTimeout(retry); retry = 0; } },
+    clear: function () { clearAll(); if (timer) { clearTimeout(timer); timer = 0; } },
     // test and bake hooks (?debug only, via js/optical.js)
     debug: {
       fire: fire,
+      // the newest cosmic's state, with every live one in .all (oldest first)
       state: function () {
-        if (!C) return null;
-        return { type: C.type, tau: (core.now() - C.epoch) / 1000, n: C.n, nPhotons: C.photons.length,
-                 nDrawn: C.nDrawn || 0, hits: hCount, muons: C.muons.length, z0: C.z0, dip: C.dip, pitch: C.pitch,
-                 L: C.muons[0].L, tEnd: C.tEnd, epoch: C.epoch, live: C.live,
-                 side: Math.atan2(C.muons[0].d[0], C.muons[0].d[1]) };
+        if (!live.length) return null;
+        var all = live.map(function (c) {
+          return { type: c.type, tau: (core.now() - c.epoch) / 1000, n: c.n, nPhotons: c.photons.length,
+                   nDrawn: c.nDrawn || 0, muons: c.muons.length, z0: c.z0, dip: c.dip, pitch: c.pitch,
+                   L: c.muons[0].L, tEnd: c.tEnd, epoch: c.epoch, live: c.live,
+                   side: Math.atan2(c.muons[0].d[0], c.muons[0].d[1]) };
+        });
+        var st = Object.assign({}, all[all.length - 1]);
+        st.all = all; st.count = all.length; st.hits = hCount; st.queued = queue.length; st.inflight = inflight;
+        return st;
       },
-      headPage: function () {   // muon 0 head position, page px
-        if (!C) return null;
-        var m = C.muons[0], s = Math.min((core.now() - C.epoch) / 1000 / C.SEC, m.L), p = at(m, s);
-        return [(p[0] + C.cor) * C.pitch, (p[1] + C.ror * core.meta().HROW) * C.pitch];
+      headPage: function () {   // newest cosmic's muon 0 head position, page px
+        var c = live[live.length - 1];
+        if (!c) return null;
+        var m = c.muons[0], s = Math.min((core.now() - c.epoch) / 1000 / c.SEC, m.L), p = at(m, s);
+        return [(p[0] + c.cor) * c.pitch, (p[1] + c.ror * core.meta().HROW) * c.pitch];
       },
-      track: function () {     // every muon's start and end, page px
-        if (!C) return null;
+      track: function (i) {     // every muon's start and end, page px (newest cosmic, or live[i])
+        var c = live[i === undefined ? live.length - 1 : i];
+        if (!c) return null;
         var HR = core.meta().HROW;
-        return C.muons.map(function (m) {
+        return c.muons.map(function (m) {
           var a = at(m, 0), b = at(m, m.L);
-          return [(a[0] + C.cor) * C.pitch, (a[1] + C.ror * HR) * C.pitch, (b[0] + C.cor) * C.pitch,
-                  (b[1] + C.ror * HR) * C.pitch];
+          return [(a[0] + c.cor) * c.pitch, (a[1] + c.ror * HR) * c.pitch, (b[0] + c.cor) * c.pitch,
+                  (b[1] + c.ror * HR) * c.pitch];
         });
       },
       perf: function () { return JSON.parse(JSON.stringify(perf)); },
@@ -629,13 +748,21 @@ window.__bgCosmic = function (core) {
       nsPerPhoton: function () { return nsPerPhoton; },
       freeze: function (on) { frozenFlag = on; },
       record: function (on) { recorder = on ? [] : null; },
-      recorded: function () {
-        if (!C) return null;
-        return { type: C.type, z0: C.z0, dip: C.dip, cor: C.cor, ror: C.ror, pitch: C.pitch, tEnd: C.tEnd,
-                 muons: C.muons.map(function (m) { return { S: m.S, d: m.d, L: m.L, stop: m.stop }; }),
+      recorded: function () {   // the newest cosmic (the bake script fires one at a time)
+        var c = live[live.length - 1];
+        if (!c) return null;
+        return { type: c.type, z0: c.z0, dip: c.dip, cor: c.cor, ror: c.ror, pitch: c.pitch, tEnd: c.tEnd,
+                 muons: c.muons.map(function (m) { return { S: m.S, d: m.d, L: m.L, stop: m.stop }; }),
                  calls: recorder };
       },
-      clear: function () { C = null; clearHits(); core.paint(); },
+      clear: function () { clearAll(); core.paint(); },
+      timerOn: function () { return !!timer; },
+      hitsAlive: function () {   // [stored, glowing now, pending (future arrival)]
+        var now = (core.now() - EPOCH0) / 1000, g = 0, f = 0;
+        for (var i = 0; i < hCount; i++) { var t = hits[i * HSTRIDE + 2]; if (t > now) f++; else if (t + K.PMT_FADE > now) g++; }
+        return [hCount, g, f];
+      },
+      maxLive: MAX_LIVE,
     },
   };
 };

@@ -689,7 +689,7 @@ window.__bgOptical = function (core) {
     flush();
   }
 
-  // Ambient cosmic muon (js/cosmic.js), on the core's timer; one at a time
+  // Ambient cosmic muons (js/cosmic.js): the core's timer starts cosmic.js's own timer
   function cosmic() { if (cosmicMod) cosmicMod.tick(); }
 
   // ---- Mode interface (js/bg-drift.js) -----------------------------------------
@@ -698,8 +698,8 @@ window.__bgOptical = function (core) {
     stillWelcome: true,   // reduced motion: one still ring stands in for the TPC's plane
     spawn: function (x, y, fit) { return spawn(x, y, null, 1, fit); },
     cosmic: cosmic,
-    cosmicMean: 4,    // s, mean of the core's Poisson timer (clamped to >= 4 s); js/cosmic.js keeps one cosmic at
-                      // a time, ~15 s apart
+    cosmicMean: 4,    // s, mean of the core's Poisson timer (clamped to >= 4 s); its first tick starts js/cosmic.js's
+                      // own timer (up to 3 cosmics at once, about 5 s apart)
     busy: function () { return live.length > 0 || layersAny('active'); },
     paint: paint,
     clear: function () { live.length = 0; pending = {}; if (cosmicMod) cosmicMod.clear(); },
