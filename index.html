@@ -106,45 +106,49 @@
       <div class="cards">
 
         <article class="card">
-          <h3>JAXTPC: Differentiable simulation and foundation-model data for LArTPCs</h3>
-          <p class="card-collab">with Kazuhiro Terao (SLAC)</p>
+          <h3>Differentiable simulation</h3>
           <p>
-            A GPU-accelerated, differentiable liquid argon TPC simulator in JAX, modeling the full detector
-            response chain: charge recombination, electron drift, diffusion, wire and pixel readout, electronics,
-            noise, and digitization, for arbitrary multi-volume geometries from SBND to DUNE ND-LAr scale, with
-            gradients flowing through every physics parameter. It powers production of a 10-million-event dataset
-            pairing raw sensor waveforms with 3D ground truth, 30&times; larger than existing sets and capturing
-            charge and light from the same events, as the substrate for multi-modal foundation models of particle
-            reconstruction.
-          </p>
-          <p class="card-links"><a href="https://github.com/OmarAlterkait/JAXTPC" target="_blank" rel="noopener">GitHub</a></p>
-        </article>
-
-        <article class="card">
-          <h3>LUCiD: End-to-end differentiable optical detector simulation</h3>
-          <p class="card-collab">with C&eacute;sar Jes&uacute;s-Valls (CERN)</p>
-          <p>
-            The first end-to-end differentiable simulator for optical particle detectors, unifying simulation,
-            calibration, and tracking in a single JAX framework. Physics-informed SIREN networks stand in for
-            GEANT4 photon generation, and gradients flow through ray tracing, scattering, and sensor response.
-            LUCiD calibrates some twenty global optical parameters together with per-sensor efficiency maps
-            across tens of thousands of PMTs, approaching the Cram&eacute;r-Rao bound, and matches or surpasses
-            conventional non-differentiable methods in accuracy and speed on water Cherenkov geometries from
-            WCTE to Hyper-Kamiokande scale.
-          </p>
-          <p class="card-links">
-            <a href="https://github.com/CIDeR-ML/LUCiD" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://arxiv.org/abs/2602.24129" target="_blank" rel="noopener">arXiv:2602.24129</a>
+            Simulations connect scientific theories to measurements. Many of the codes in wide use today were
+            written decades ago for serial processors. They are designed to predict the data expected for a given
+            set of parameters. Inferring those parameters from data is harder, and relies on brute-force search or
+            on simplified approximations of the simulation. Rewriting these codes for GPUs, with automatic
+            differentiation throughout, removes this limitation. With proper modernization, some of these
+            simulations become three to five orders of magnitude faster. The simulation can then be fitted to data
+            directly. Gradients also open up techniques that were previously impractical, such as uncertainty
+            quantification and hybrid models that pair physical laws with neural networks. We are developing such
+            simulations for particle physics.
           </p>
         </article>
 
         <article class="card">
-          <h3>Sparse Euclidean equivariant networks for particle reconstruction</h3>
-          <p class="card-collab">with Tess Smidt (MIT)</p>
+          <h3>Foundation models for science</h3>
           <p>
-            Combining sparse convolutions with E(3) equivariant architectures so networks respect rotation,
-            translation, and reflection symmetry by construction: no data augmentation and better sample efficiency
-            through geometric inductive biases, targeted at particle reconstruction in the MicroBooNE detector.
+            Foundation models are large networks pretrained on broad data and later adapted to many tasks. They are
+            now standard in language and vision, and are increasingly being developed for science. Scientific data
+            poses different problems, as it comes in different forms such as high-resolution images, time series,
+            point clouds and graphs. In some cases, experiments have multimodal readouts with several of these at
+            once. Datasets are large, and much of the training data comes from simulation, which never matches
+            measurements exactly. In particle physics, we pretrain models on raw detector data without labels. A
+            single pretrained model can then be adapted to many tasks and detector types with only a small number
+            of labelled examples. Our goal is to train such models at scale and then understand what they have
+            learned. Mechanistic interpretability methods, which study the internal workings of a trained model,
+            are promising for this. They can show whether a model has learned known physical quantities, and may
+            point to structure in the data that standard approaches miss.
+          </p>
+        </article>
+
+        <article class="card">
+          <h3>Symmetry-aware networks</h3>
+          <p>
+            Many physical systems have symmetries: their behaviour does not change under transformations such as a
+            rotation or a shift in position. Standard neural networks can learn these symmetries only
+            approximately, through data augmentation. Equivariant networks build them into the architecture, so
+            that transforming the input transforms the output in a matching way. This makes them more
+            data-efficient and their predictions more consistent. Point clouds, which are sets of points in space
+            with associated measurements, are a common form of data across science and computer vision. They can be
+            very large, and at this scale equivariant networks become computationally expensive. We develop
+            E(3)-equivariant architectures that scale to point clouds of up to a million points. Applications
+            include 3D shape understanding, cosmology and particle physics.
           </p>
         </article>
 
