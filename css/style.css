@@ -390,12 +390,68 @@ html.bg-used .bg-hint:not(.bg-hint-keep) {
   transition: opacity 0.35s ease;
 }
 
+/* Water Cherenkov mode has no sensor plane: its label would be wrong */
+html.bg-mode-wc .bg-hint-keep { opacity: 0; transition: opacity 0.35s ease; }
+
 /* --- Detector sensor plane space ---------------------------------------------- */
 
 .detector-space {
   height: 46vh;
   min-height: 300px;
   pointer-events: none;   /* clicks pass through; plane is drawn on the canvas */
+}
+
+/* --- Detector caption and switch (bg-drift.js) -------------------------------- */
+/* Sits just under the plane's near edge (the plane spans 22-88 % of
+   .detector-space), where no charge ever lands. Hidden until bg-drift.js runs. */
+
+.bg-modes {
+  margin-top: -1.5rem;
+  padding: 0 var(--pad) 1.6rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--text-faint);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 1.2s ease 0.4s, visibility 0s linear 0.4s;
+}
+html.bg-modes-on .bg-modes { visibility: visible; opacity: 1; }
+
+.bg-modes button {
+  position: relative;
+  font: inherit;
+  letter-spacing: inherit;
+  color: var(--text-faint);
+  background: none;
+  border: 0;
+  padding: 0.2rem 0.25rem;
+  cursor: pointer;
+}
+.bg-modes button:hover { color: var(--text-dim); }
+.bg-modes button[aria-pressed="true"] { color: var(--text); cursor: default; }
+.bg-modes button:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.bg-modes-sep { margin: 0 0.1rem; }
+
+.bg-credit { font-size: 0.74rem; letter-spacing: 0.03em; margin-top: 0.1rem; }
+.bg-credit a { color: var(--text-dim); }
+.bg-credit > span { display: none; }
+html.bg-mode-tpc .bg-credit-tpc,
+html.bg-mode-wc.bg-wc-live .bg-credit-live,
+html.bg-mode-wc.bg-wc-baked .bg-credit-baked { display: inline; }
+
+/* Touch: a 44 px tall hit area per button without a bigger look */
+@media (pointer: coarse), (max-width: 640px) {
+  .bg-modes button::after {
+    content: "";
+    position: absolute;
+    left: -0.2rem;
+    right: -0.2rem;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+  .bg-credit { margin-top: 0.8rem; }
 }
 
 /* --- Footer ------------------------------------------------------------------ */

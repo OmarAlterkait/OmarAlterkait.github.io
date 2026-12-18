@@ -27,6 +27,17 @@
    one draw call per live interaction. The loop runs at full rate while
    interactions are live and is throttled to ~30 fps for the ambient dots
    otherwise; it pauses with the tab. Reduced motion paints a static frame.
+
+   Two detector modes share this file's canvas, GL context, ambient dots,
+   resize/scroll handling, click routing, cosmic timer and frame loop:
+     tpc  the liquid argon TPC described above (code below, the default
+          behaviour of this file)
+     wc   a water Cherenkov PMT wall, js/optical.js, loaded only when
+          selected (it registers window.__bgOptical; see that file)
+   A mode is an object {dprCap, ready(), spawn(x, y), cosmic(), busy(),
+   paint(now, scroll), clear(), resize()}. One mode is active at a time;
+   each page load picks one at random (?bg=tpc / ?bg=wc forces one), and
+   the .bg-modes switch in the first .bg-window flips between them.
    --------------------------------------------------------------------------- */
 (function () {
   'use strict';
@@ -243,13 +254,20 @@
   var loopStarted = false;
   var t0Wall = performance.now();
   var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  var active = null;   // the active detector mode (tpc or wc)
 
-  function resize() {
+  function sizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, active ? active.dprCap : 1.5);
     canvas.width = Math.round(window.innerWidth * dpr);
     canvas.height = Math.round(window.innerHeight * dpr);
     gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function resize() {
+    sizeCanvas();
     measurePlane();
     buildAmbient();
+    if (active && active.resize) active.resize();
     paint();
   }
 
@@ -326,6 +344,25 @@
     }
   }
 
+  // Ambient dots: shared by both modes and by ambient-only pages
+  function setupAmbient() {
+    aProg = compile(AVS, AFS);
+    aLoc.aSeed = gl.getAttribLocation(aProg, 'aSeed');
+    ['uVp', 'uTime', 'uDpr', 'uAmbA'].forEach(function (u) {
+      aLoc[u] = gl.getUniformLocation(aProg, u);
+    });
+    ambVbo = gl.createBuffer();
+    if (ambPending) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, ambVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, ambPending, gl.STATIC_DRAW);
+      ambPending = null;
+    }
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+  }
+
+  // TPC programs and plane buffer
   function setupGL() {
     prog = compile(VS, FS);
     pProg = compile(PVS, PFS);
@@ -344,25 +381,9 @@
       pLoc[u] = gl.getUniformLocation(pProg, u);
     });
 
-    aProg = compile(AVS, AFS);
-    aLoc.aSeed = gl.getAttribLocation(aProg, 'aSeed');
-    ['uVp', 'uTime', 'uDpr', 'uAmbA'].forEach(function (u) {
-      aLoc[u] = gl.getUniformLocation(aProg, u);
-    });
-    ambVbo = gl.createBuffer();
-    if (ambPending) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, ambVbo);
-      gl.bufferData(gl.ARRAY_BUFFER, ambPending, gl.STATIC_DRAW);
-      ambPending = null;
-    }
-
     planeVbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, planeVbo);
     gl.bufferData(gl.ARRAY_BUFFER, planeVerts, gl.DYNAMIC_DRAW);
-
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(0, 0, 0, 0);
   }
 
   function spawn(clientX, clientY) {
@@ -421,7 +442,7 @@
     var delay = Math.min(60, Math.max(4,
       -Math.log(1 - Math.random()) * COSMIC_MEAN_S)) * 1000;
     setTimeout(function () {
-      if (!document.hidden) spawnCosmic();
+      if (!document.hidden && active) active.cosmic();
       scheduleCosmic();
     }, delay);
   }
@@ -431,6 +452,7 @@
     gl.clear(gl.COLOR_BUFFER_BIT);
     var vw = window.innerWidth, vh = window.innerHeight;
     var sc = window.scrollY;
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     // Ambient medium (drawn behind everything)
     if (ambN > 0 && ambVbo) {
@@ -445,6 +467,12 @@
       gl.drawArrays(gl.POINTS, 0, ambN);
     }
 
+    if (active === tpc) paintTpc(now, vw, vh, sc);
+    else if (active) active.paint(now, sc);
+  }
+
+  function paintTpc(now, vw, vh, sc) {
+    if (!prog) return;
     // Sensor plane
     if (!ambientOnly) {
     gl.useProgram(pProg);
@@ -514,7 +542,7 @@
   // rAF stops on hidden tabs, which pauses the whole chain.
   function loop() {
     paint();
-    if (live.length > 0) {
+    if (active && active.busy()) {
       requestAnimationFrame(loop);
     } else {
       setTimeout(function () { requestAnimationFrame(loop); }, 33);
@@ -530,12 +558,15 @@
   // ---- Init ----------------------------------------------------------------
   if (ambientOnly) {
     measurePlane();
-    try { setupGL(); } catch (e) { return; }
+    try { setupAmbient(); } catch (e) { return; }
     window.addEventListener('resize', resize);
     resize();
     if (!reduceMotion) start();
     return;
   }
+
+  // ---- TPC mode --------------------------------------------------------------
+  var frugal = false, tpcLoading = null;
 
   function loadPool(list, store, i) {
     return fetch('assets/bg/' + list[i].file + '?v=__BUILD__')
@@ -550,78 +581,197 @@
   function loadEvent(i) { return loadPool(manifest.events, events, i); }
   function loadCosmic(i) { return loadPool(manifest.cosmics, cosmics, i); }
 
-  fetch('assets/bg/bg_events.json?v=__BUILD__')
-    .then(function (r) { return r.json(); })
-    .then(function (m) {
-      manifest = m;
-      events = new Array(m.events.length);
-      cosmics = new Array((m.cosmics || []).length);
-      setupGL();
-      window.addEventListener('resize', resize);
-      window.addEventListener('scroll', function () {
-        if (!loopStarted) paint();  // static mode: keep plane glued to page
-      }, { passive: true });
-      resize();
-      if (!reduceMotion) start();   // continuous ambient loop
-      return loadEvent(0);
-    })
-    .then(function () {
-      // Prefetch the rest of the pool immediately and in parallel: small
-      // files on one HTTP/2 connection multiplex fine, so the whole pool is
-      // typically resident within a couple of seconds. Skipped for
-      // data-saver / very slow connections (they still get event 0 on every
-      // click). A failed fetch retries once after 5s.
-      var conn = navigator.connection || {};
-      var frugal = conn.saveData || /2g/.test(conn.effectiveType || '');
-      function retrying(fn, i) {
-        fn(i).catch(function () {
-          setTimeout(function () { fn(i).catch(function () {}); }, 5000);
-        });
-      }
-      if (!frugal) {
-        for (var i = 1; i < manifest.events.length; i++) retrying(loadEvent, i);
-        for (var k = 0; k < cosmics.length; k++) retrying(loadCosmic, k);
-      }
-
-      if (reduceMotion) return;    // static dust + plane only
-
-      document.addEventListener('click', function (e) {
-        if (e.target.closest('a, button, input, select, textarea, summary, nav')) return;
-        // Text blocks sit on dark shades: a burst there would form unseen.
-        // Shades are pointer-events: none, so a click on a block's feathered
-        // side margin (desktop) targets the page behind it and still spawns.
-        if (e.target.closest('.shade, .footer')) return;
-        // A drag that selected text ends in a click; leave the selection be.
-        var sel = window.getSelection && window.getSelection();
-        if (sel && !sel.isCollapsed && String(sel).trim()) return;
-        // The hint is dismissed once a click produced a visible burst.
-        if (spawn(e.clientX, e.clientY)) {
-          document.documentElement.classList.add('bg-used');
+  function loadTpc() {
+    if (tpcLoading) return tpcLoading;
+    tpcLoading = fetch('assets/bg/bg_events.json?v=__BUILD__')
+      .then(function (r) { return r.json(); })
+      .then(function (m) {
+        manifest = m;
+        events = new Array(m.events.length);
+        cosmics = new Array((m.cosmics || []).length);
+        setupGL();
+        return loadEvent(0);
+      })
+      .then(function () {
+        // Prefetch the rest of the pool immediately and in parallel: small
+        // files on one HTTP/2 connection multiplex fine, so the whole pool is
+        // typically resident within a couple of seconds. Skipped for
+        // data-saver / very slow connections (they still get event 0 on every
+        // click). A failed fetch retries once after 5s.
+        var conn = navigator.connection || {};
+        frugal = conn.saveData || /2g/.test(conn.effectiveType || '');
+        function retrying(fn, i) {
+          fn(i).catch(function () {
+            setTimeout(function () { fn(i).catch(function () {}); }, 5000);
+          });
         }
+        if (!frugal) {
+          for (var i = 1; i < manifest.events.length; i++) retrying(loadEvent, i);
+          for (var k = 0; k < cosmics.length; k++) retrying(loadCosmic, k);
+        }
+        return tpc;
       });
-      // Clicking works from here on: reveal the .bg-hint caption. Reduced
-      // motion, fetch failure, or no WebGL never reach this line, so the
-      // hint stays hidden whenever it would be a lie.
-      document.documentElement.classList.add('bg-live');
+    return tpcLoading;
+  }
 
-      // Ambient cosmic rays (needs the cosmic pool, so not for frugal mode)
-      if (!frugal && cosmics.length) scheduleCosmic();
+  var tpc = {
+    dprCap: 1.5,
+    spawn: spawn,
+    cosmic: spawnCosmic,   // no-op until the cosmic pool has loaded
+    busy: function () { return live.length > 0; },
+    clear: function () { live.length = 0; },
+    stillWelcome: false,   // reduced motion: static dust + plane only
+  };
 
-      // Welcome shot so first-time visitors see what the page does. Aim at
-      // the first open window (clamped into view) instead of a fixed point
-      // that sat behind the hero panel, invisible on phones. Coordinates are
-      // measured at fire time so a scroll during the delay can't skew them.
-      setTimeout(function () {
-        var win = document.querySelector('.bg-window');
-        var r = win && win.getBoundingClientRect();
-        var wx = r ? r.left + r.width * 0.5 : window.innerWidth * 0.62;
-        var wy = r ? Math.min(r.top + r.height * 0.5, window.innerHeight * 0.92)
-                   : window.innerHeight * 0.30;
-        // Clamp from above too: an early anchor scroll can carry the window
-        // off the top of the viewport before the shot fires.
-        wy = Math.max(wy, window.innerHeight * 0.12);
-        spawn(wx, wy);
-      }, 700);
-    })
-    .catch(function () { /* background stays plain on any failure */ });
+  // ---- Water Cherenkov mode: js/optical.js, loaded on first use ------------------
+  var root = document.documentElement;
+  var wcLoading = null;
+  function loadWc() {
+    if (wcLoading) return wcLoading;
+    wcLoading = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'js/optical.js?v=__BUILD__';
+      s.onload = function () { if (window.__bgOptical) resolve(); else reject(); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    }).then(function () {
+      return window.__bgOptical({
+        gl: gl,
+        build: '__BUILD__',
+        reduceMotion: reduceMotion,
+        dpr: function () { return dpr; },
+        obstacles: obstacles,
+        repaint: function () { if (!loopStarted) paint(); },
+        // 'live' (wasm kernel running) or 'baked' (precomputed fallback):
+        // selects the truthful credit line under the switch
+        kernel: function (state) {
+          root.classList.remove('bg-wc-live', 'bg-wc-baked');
+          root.classList.add('bg-wc-' + state);
+        },
+      });
+    });
+    wcLoading.catch(function () { wcLoading = null; });   // allow a retry
+    return wcLoading;
+  }
+
+  // Text and furniture the rings should keep clear of, in viewport px: the
+  // content box of each shaded text block (its padding is the feathered
+  // edge), the fixed nav, the detector caption and the footer.
+  function obstacles() {
+    var els = document.querySelectorAll('.shade, .nav, .bg-modes, .footer'), out = [];
+    var vh = window.innerHeight;
+    for (var i = 0; i < els.length; i++) {
+      var r = els[i].getBoundingClientRect();
+      if (r.bottom < -400 || r.top > vh + 400 || r.width === 0) continue;
+      var pt = 0, pb = 0;
+      if (els[i].classList.contains('shade')) {
+        var cs = getComputedStyle(els[i]);
+        pt = parseFloat(cs.paddingTop) || 0;
+        pb = parseFloat(cs.paddingBottom) || 0;
+      }
+      out.push([r.left - 8, r.top + pt - 8, r.right + 8, r.bottom - pb + 8]);
+    }
+    return out;
+  }
+
+  // ---- Mode selection ----------------------------------------------------------
+  var MODES = { tpc: loadTpc, wc: loadWc };
+  var activeName = null, armedOnce = false;
+  var modeBtns = document.querySelectorAll('[data-bg-mode]');
+
+  function setMode(name, byUser) {
+    if (name === activeName) return;
+    if (active) active.clear();   // the other mode's live events go
+    active = null;
+    activeName = name;
+    root.classList.remove('bg-mode-tpc', 'bg-mode-wc');
+    root.classList.add('bg-mode-' + name);
+    for (var i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].setAttribute('aria-pressed',
+        modeBtns[i].getAttribute('data-bg-mode') === name ? 'true' : 'false');
+    }
+    paint();
+    MODES[name]().then(function (m) {
+      if (activeName !== name) return;   // switched again while loading
+      active = m;
+      sizeCanvas();                      // the mode's pixel-ratio cap
+      paint();                           // reduced motion has no loop
+      arm(m, byUser);
+    }, function () { /* this mode is unavailable: ambient dots only */ });
+  }
+
+  function arm(m, byUser) {
+    if (!armedOnce) {
+      armedOnce = true;
+      if (!reduceMotion) {
+        // Clicking works from here on: reveal the .bg-hint caption. Reduced
+        // motion, fetch failure, or no WebGL never reach this line, so the
+        // hint stays hidden whenever it would be a lie.
+        root.classList.add('bg-live');
+        // Ambient cosmic rays; each mode decides what one looks like
+        scheduleCosmic();
+      }
+    }
+    if (reduceMotion && !m.stillWelcome) return;
+    // Welcome shot so first-time visitors see what the page does. Aim at the
+    // first open window (clamped into view) instead of a fixed point that sat
+    // behind the hero panel, invisible on phones. After a switch (made at the
+    // page end, under the plane) one shot shows the other detector there: in
+    // the approach window for the TPC, on the open detector space for water
+    // Cherenkov. Coordinates are measured at fire time so a scroll during the
+    // delay can't skew them.
+    setTimeout(function () {
+      if (active !== m) return;
+      var win = byUser && document.querySelector(m === tpc ? '.bg-window-low' : '#detector') ||
+                document.querySelector('.bg-window');
+      var r = win && win.getBoundingClientRect();
+      var wx = r ? r.left + r.width * 0.5 : window.innerWidth * 0.62;
+      var wy = r ? Math.min(r.top + r.height * 0.5, window.innerHeight * 0.92)
+                 : window.innerHeight * 0.30;
+      // Clamp from above too: an early anchor scroll can carry the window
+      // off the top of the viewport before the shot fires.
+      wy = Math.max(wy, window.innerHeight * 0.12);
+      // The water Cherenkov ring is sized to the strip (the TPC cloud forms,
+      // then drifts away); text it passes is kept clear by js/optical.js.
+      m.spawn(wx, wy, r && m !== tpc ? [r.left, r.top, r.right, r.bottom] : null);
+    }, byUser ? 0 : 700);
+  }
+
+  // ---- Init (detector pages) -------------------------------------------------
+  try { setupAmbient(); } catch (e) { return; }
+  window.addEventListener('resize', resize);
+  window.addEventListener('scroll', function () {
+    if (!loopStarted) paint();  // static mode: keep plane glued to page
+  }, { passive: true });
+  resize();
+  if (!reduceMotion) start();   // continuous ambient loop
+
+  if (!reduceMotion) {
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('a, button, input, select, textarea, summary, nav')) return;
+      // Text blocks sit on dark shades: a burst there would form unseen.
+      // Shades are pointer-events: none, so a click on a block's feathered
+      // side margin (desktop) targets the page behind it and still spawns.
+      if (e.target.closest('.shade, .footer, .bg-modes')) return;
+      // A drag that selected text ends in a click; leave the selection be.
+      var sel = window.getSelection && window.getSelection();
+      if (sel && !sel.isCollapsed && String(sel).trim()) return;
+      // The hint is dismissed once a click produced a visible burst.
+      if (active && active.spawn(e.clientX, e.clientY)) {
+        root.classList.add('bg-used');
+      }
+    });
+  }
+
+  // The switch: one button per mode, the pressed one is active
+  for (var b = 0; b < modeBtns.length; b++) {
+    modeBtns[b].addEventListener('click', function () {
+      setMode(this.getAttribute('data-bg-mode'), true);
+    });
+  }
+  if (modeBtns.length) root.classList.add('bg-modes-on');
+
+  // A fresh pick on every page load; ?bg=tpc or ?bg=wc forces one
+  var forced = /[?&]bg=(tpc|wc)(&|$)/.exec(location.search);
+  setMode(forced ? forced[1] : (Math.random() < 0.5 ? 'tpc' : 'wc'), false);
 })();

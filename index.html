@@ -266,6 +266,18 @@
     <!-- Reserved space for the sensor plane of the background detector.
          Charge from clicked interactions drifts down the page and lands here. -->
     <div id="detector" class="detector-space" aria-hidden="true"></div>
+
+    <!-- Caption under the sensor plane: which detector the background shows,
+         a switch to the other one, and what made its events. Shown once
+         bg-drift.js runs; the credit line it shows depends on the mode. -->
+    <div class="bg-modes" role="group" aria-label="Background detector">
+      <p class="bg-modes-row"><span class="bg-modes-label">Detector:</span> <button type="button" data-bg-mode="tpc" aria-pressed="false">LArTPC</button><span class="bg-modes-sep" aria-hidden="true">&middot;</span><button type="button" data-bg-mode="wc" aria-pressed="false">Water Cherenkov</button></p>
+      <p class="bg-credit">
+        <span class="bg-credit-tpc">Precomputed with <a href="https://github.com/OmarAlterkait/JAXTPC" target="_blank" rel="noopener">JAXTPC</a></span>
+        <span class="bg-credit-live">Simulated live in your browser with <a href="https://github.com/OmarAlterkait/tallymap" target="_blank" rel="noopener">tallymap</a></span>
+        <span class="bg-credit-baked">Precomputed with <a href="https://github.com/OmarAlterkait/tallymap" target="_blank" rel="noopener">tallymap</a></span>
+      </p>
+    </div>
   </main>
 
   <footer class="footer">
