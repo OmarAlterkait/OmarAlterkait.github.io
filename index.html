@@ -15,7 +15,7 @@
 </head>
 <body>
 
-  <!-- Background visualization canvas (placeholder animation for now) -->
+  <!-- Background canvas: interactive detector visualization (js/bg-drift.js) -->
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
 
   <nav class="nav">
@@ -43,7 +43,7 @@
       <div class="hero-text">
         <h1>Omar Alterkait</h1>
         <p class="hero-role">PhD Candidate in Physics, Tufts University</p>
-        <p class="hero-role-sub">IAIFI Junior Investigator &middot; DOE SCGSR Fellow at SLAC</p>
+        <p class="hero-role-sub">IAIFI Junior Investigator, Visiting Researcher at SLAC and LBNL</p>
         <p class="hero-tagline">I build foundation models and differentiable simulators for particle physics,
           turning raw detector signals into 3D pictures of nature's rarest interactions.</p>
         <div class="chip-row">
@@ -93,8 +93,9 @@
         to the domain shift between simulation and real detector data.
       </p>
       <p>
-        I am a PhD candidate at Tufts University advised by Taritree Wongjirad, an IAIFI Junior Investigator at MIT,
-        and currently a DOE SCGSR Fellow at SLAC working with Kazuhiro Terao.
+        I am a PhD candidate at Tufts University advised by Taritree Wongjirad, and an IAIFI Junior Investigator at MIT.
+        I was a DOE SCGSR Fellow at SLAC working with Kazuhiro Terao, then an SCGSR-IRCA Fellow at CERN.
+        In 2027 I will be visiting SLAC and LBNL.
       </p>
     </section>
 
@@ -153,8 +154,11 @@
     <section id="news" class="section">
       <h2>News</h2>
       <ul class="news-list">
+        <li><span class="news-date">Jan 2027</span> <span class="news-text">Visiting researcher at SLAC and Lawrence Berkeley National Laboratory.</span></li>
+        <li><span class="news-date">Dec 2026</span> <span class="news-text"><em>End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</em> accepted in <a href="https://doi.org/10.1103/q41w-5252" target="_blank" rel="noopener">Physical Review X</a>.</span></li>
+        <li><span class="news-date">Sep 2026</span> <span class="news-text">New preprint: <em>Panda Diplomacy: Sensor-level Representation Learning across High-Energy and Nuclear Physics</em> (<a href="https://arxiv.org/abs/2609.00611" target="_blank" rel="noopener">arXiv:2609.00611</a>).</span></li>
         <li><span class="news-date">Jul 2026</span> <span class="news-text">Selected for <a class="link-anthropic" href="https://www.anthropic.com/news/ai-for-science-program" target="_blank" rel="noopener">Anthropic's AI for Science Program</a>, to develop <em>A Differentiable Simulation Stack for Particle Physics</em>.</span></li>
-        <li><span class="news-date">Jul 2026</span> <span class="news-text">Joining CERN as an SCGSR-IRCA Fellow.</span></li>
+        <li><span class="news-date">Jul 2026</span> <span class="news-text">Started the SCGSR-IRCA Fellowship at CERN.</span></li>
         <li><span class="news-date">Feb 2026</span> <span class="news-text">New preprint: <em>End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</em> (arXiv:2602.24129).</span></li>
         <li><span class="news-date">Jan 2026</span> <span class="news-text">Started the DOE SCGSR Fellowship at SLAC, working with Kazuhiro Terao.</span></li>
         <li><span class="news-date">Dec 2025</span> <span class="news-text">Two workshop papers at NeurIPS 2025: <em>10 Million Particle Events</em> (AI for Science, <strong>Spotlight Poster</strong>) and <em>Differentiable Ray-Tracing for Optical Particle Detector Simulation</em> (Machine Learning and the Physical Sciences).</span></li>
@@ -172,18 +176,36 @@
         <li>
           <span class="pub-title">End-to-end Differentiable Calibration and Reconstruction for Optical Particle Detectors</span><br>
           <span class="pub-authors">Omar Alterkait, C&eacute;sar Jes&uacute;s-Valls, Ryo Matsumoto, Patrick de Perio, Kazuhiro Terao</span><br>
-          <span class="pub-venue">arXiv:2602.24129 [hep-ex], 2026</span>
+          <span class="pub-venue">Physical Review X (accepted), 2026</span>
+          <a class="pub-link" href="https://doi.org/10.1103/q41w-5252" target="_blank" rel="noopener">PRX</a>
           <a class="pub-link" href="https://arxiv.org/abs/2602.24129" target="_blank" rel="noopener">arXiv</a>
         </li>
         <li>
+          <span class="pub-title">Panda Diplomacy: Sensor-level Representation Learning across High-Energy and Nuclear Physics</span><br>
+          <span class="pub-authors">Samuel Young, C&eacute;sar Jes&uacute;s-Valls, Omar Alterkait, Gregor Krzmanc, Kazuhiro Terao</span><br>
+          <span class="pub-venue">arXiv:2609.00611 [hep-ex], 2026</span>
+          <a class="pub-link" href="https://arxiv.org/abs/2609.00611" target="_blank" rel="noopener">arXiv</a>
+          <a class="pub-link" href="https://youngsm.com/panda-v2" target="_blank" rel="noopener">Project</a>
+        </li>
+        <li>
+          <span class="pub-title">Differentiable Simulation for Calibration and Reconstruction of Optical Particle Detectors</span><br>
+          <span class="pub-authors">Omar Alterkait, C&eacute;sar Jes&uacute;s-Valls</span><br>
+          <span class="pub-venue">2026 Stanford Conference on Physics and AI (PAI26), Poster</span>
+          <a class="pub-link" href="https://openreview.net/forum?id=HA2HL7zEHw" target="_blank" rel="noopener">OpenReview</a>
+          <a class="pub-link" href="https://openreview.net/attachment?id=HA2HL7zEHw&amp;name=pdf" target="_blank" rel="noopener">PDF</a>
+        </li>
+        <li>
           <span class="pub-title">10 Million Particle Events: Enabling Foundation Models for Sparse 3D Inverse Problems</span><br>
-          <span class="pub-authors">Omar Alterkait et al.</span><br>
-          <span class="pub-venue">NeurIPS 2025 AI for Science Workshop, <strong>Spotlight Poster</strong></span>
+          <span class="pub-authors">Omar Alterkait, Samuel Young, Ka Tsang, Junjie Xia, Carolyn Smith, Taritree Wongjirad, Kazuhiro Terao</span><br>
+          <span class="pub-venue">NeurIPS 2025 Workshop on AI for Science, <strong>Spotlight</strong></span>
+          <a class="pub-link" href="https://neurips.cc/virtual/2025/125931" target="_blank" rel="noopener">NeurIPS</a>
         </li>
         <li>
           <span class="pub-title">Differentiable Ray-Tracing for Optical Particle Detector Simulation</span><br>
           <span class="pub-authors">Omar Alterkait, C&eacute;sar Jes&uacute;s-Valls</span><br>
-          <span class="pub-venue">NeurIPS 2025 Machine Learning and the Physical Sciences Workshop, Poster</span>
+          <span class="pub-venue">NeurIPS 2025 Workshop on Machine Learning and the Physical Sciences, Poster</span>
+          <a class="pub-link" href="https://openreview.net/forum?id=eIAT6sLkUM" target="_blank" rel="noopener">OpenReview</a>
+          <a class="pub-link" href="https://ml4physicalsciences.github.io/2025/files/NeurIPS_ML4PS_2025_330.pdf" target="_blank" rel="noopener">PDF</a>
         </li>
       </ul>
       <p class="section-note">These are highlighted works. For the complete and up-to-date list, see my
@@ -195,6 +217,7 @@
       <ul class="talk-list">
         <li><span class="news-date">Jun 2026</span> <span class="tag tag-talk">Talk</span> <span class="tag tag-poster">Poster</span> <span class="news-text">NPML 2026 <span class="loc">&middot; UC Irvine, CA</span> <span class="award">Best Poster</span></span></li>
         <li><span class="news-date">Jun 2026</span> <span class="tag tag-poster">Poster</span> <span class="news-text">NEUTRINO 2026 <span class="loc">&middot; UC Irvine, CA</span></span></li>
+        <li><span class="news-date">Jun 2026</span> <span class="tag tag-poster">Poster</span> <span class="news-text">Stanford Conference on Physics and AI (PAI26) <span class="loc">&middot; Stanford, CA</span></span></li>
         <li><span class="news-date">Nov 2025</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">Nagoya University <span class="loc">&middot; Nagoya, Japan</span></span></li>
         <li><span class="news-date">Nov 2025</span> <span class="tag tag-seminar">Seminar</span> <span class="news-text">Kyoto University <span class="loc">&middot; Kyoto, Japan</span></span></li>
         <li><span class="news-date">Oct 2025</span> <span class="tag tag-talk">Talk</span> <span class="tag tag-poster">Poster</span> <span class="news-text">NPML 2025 <span class="loc">&middot; University of Tokyo, Japan</span> <span class="award">Best Poster</span></span></li>

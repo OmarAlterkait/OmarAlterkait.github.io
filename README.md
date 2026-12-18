@@ -2,11 +2,37 @@
 
 Personal website of Omar Alterkait, served by GitHub Pages at
 [omaralterkait.github.io](https://omaralterkait.github.io/).
-
 Plain HTML/CSS/JS, no build step.
 
-- `index.html` - single page: about, research, publications, news
-- `contact.html` - contact information
-- `css/style.css` - site styling (dark theme, CSS variables at the top)
-- `js/main.js` - email de-obfuscation and background canvas animation
-- `assets/` - CV PDF and images (`assets/img/omar.jpg` is the headshot)
+## Layout
+
+- `index.html` - main page: about, research, news, publications, talks
+- `contact.html` - contact page
+- `css/style.css` - styling (dark theme; CSS variables at the top)
+- `js/main.js` - mobile nav toggle and email de-obfuscation
+- `js/bg-drift.js` - WebGL background: click to spawn a simulated neutrino
+  interaction that drifts down onto the sensor plane at the bottom of the
+  page; ambient dots and occasional cosmic muons. On pages without a
+  `#detector` element it shows only the ambient dots.
+- `assets/bg/` - background event pool (`bg_events.json` + `.bin` files)
+- `assets/img/omar.jpg` - headshot (also the link-preview image)
+- `assets/Omar_Alterkait_CV.pdf` - CV
+- `tools/bg/` - scripts that generate `assets/bg/` (see its README)
+- `scripts/check-deploy.sh` - checks whether a commit is live
+
+## Deploying
+
+Pushing to `main` runs `.github/workflows/pages.yml`, which:
+
+1. replaces `__BUILD__` in `index.html`, `contact.html` and
+   `js/bg-drift.js` with the short commit SHA, so asset URLs change on each
+   deploy and browsers don't serve stale CSS/JS;
+2. appends a `<!-- deployed: <sha> -->` stamp to `index.html`;
+3. deploys (retrying up to three times), then polls the live site until it
+   serves that stamp.
+
+`scripts/check-deploy.sh [sha]` reports the workflow result and whether
+the live site is serving that commit.
+
+Keep the literal `?v=__BUILD__` on any new CSS/JS/asset URL that should be
+cache-busted. Previewing locally (`python3 -m http.server`) works as is.
